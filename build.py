@@ -19,18 +19,18 @@ with tarfile.open(fileobj=buf,mode='w',format=tarfile.GNU_FORMAT) as t:
         add(t,d,b);checks+=sha(b)+'  '+d+'\n'
     add(t,'data.sha',checks.encode())
 data=gzip.compress(buf.getvalue(),compresslevel=9,mtime=0)
-body=(src/'install.sh').read_text().replace('@ARCH@',(src/'router/arch.sh').read_text()).replace('@SHA@',sha(data)).replace('@DATA@',base64.encodebytes(data).decode().strip())
+body=(src/'install.sh').read_text().replace('@UPGRADE@',(src/'upgrade.sh').read_text()).replace('@ARCH@',(src/'router/arch.sh').read_text()).replace('@SHA@',sha(data)).replace('@DATA@',base64.encodebytes(data).decode().strip())
 ps=(src/'installer.ps1').read_text().replace('@SHELL@',body.rstrip())
 # The stand-alone release includes license notices and a link to corresponding source.
 notices = [
-    "Game Hub 1.3.1 Portable | Copyright (C) 2026 egorjk33",
+    "Game Hub 1.3.2 Portable | Copyright (C) 2026 egorjk33",
     "SPDX-License-Identifier: GPL-3.0-only",
     "This program comes with ABSOLUTELY NO WARRANTY.",
     "Corresponding source and build scripts:",
-    "https://github.com/egorjk33/luci-app-gamehub/tree/v1.3.1",
+    "GameHub-1.3.2-Portable.zip (accompanying source archive)",
     "Third-party downloads are separately licensed. Review before installing:",
     "https://github.com/Dushnilin/tachyon-core/blob/v0.7.7/LICENSE",
-    "https://github.com/egorjk33/luci-app-gamehub/blob/v1.3.1/THIRD_PARTY.md",
+    "See THIRD_PARTY.md in the source archive.",
     "Adapted Flowseal assets:",
     (src.parent/'LICENSES/Flowseal-MIT.txt').read_text('ascii'),
     (src.parent/'LICENSE').read_text('ascii')
@@ -39,7 +39,7 @@ license_text = '\n'.join(notices)
 assert '#>' not in license_text
 ps = '<#\n' + license_text + '#>\n' + ps
 assert ps.count("\n'@")==1 and ps.isascii()
-out=src.parent/'dist/OpenWrt-GameHub-1.3.1-Portable.ps1'
+out=src.parent/'dist/OpenWrt-GameHub-1.3.2-Portable.ps1'
 out.parent.mkdir(exist_ok=True)
 out.write_bytes(ps.replace('\n','\r\n').encode('ascii'))
 print(out.name,sha(out.read_bytes()))

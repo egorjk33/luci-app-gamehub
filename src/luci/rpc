@@ -1,4 +1,4 @@
-// Game Hub 1.3.1
+// Game Hub 1.3.2
 'use strict';
 import { readfile, access, popen } from 'fs';
 import { statvfs } from 'luci.core';
@@ -14,23 +14,55 @@ function run(action) {
     let res = exec('/usr/libexec/gamehub ' + action + ' 2>/dev/null');
     return { result: res };
 }
-// nftables expires idle entries, and renews the timeout on each outgoing datagram.
-function detect() {
-    let output=exec('nft -jn list set ip gh_gt1 streams 2>/dev/null');
-    let best=-1, endpoint='';
+// Read only local, session-scoped sets. Packet handling does not depend on LuCI.
+function detect(mode) {
     try {
-        let data=json(output);
+        let data=json(exec('nft -jn list table ip gh_gt1 2>/dev/null'));
+        let recent={}, pins={}, replies={}, steady={}, next={}, wins={}, logs=[];
         for (let item in data.nftables) {
             if (!item.set || !item.set.elem) continue;
+            let name=item.set.name;
             for (let rec in item.set.elem) {
                 let v=rec.elem.val.concat, t=rec.elem.expires;
-                if (length(v)==3 && t>=best) {
-                    best=t;
-                    endpoint=v[0]+':'+v[1];
-                }
+                if (!v || length(v)<2) continue;
+                let endpoint=v[0]+':'+v[1], key=endpoint+'@'+v[2];
+                if (name=='steady') steady[key]=true;
+                else if(name=='recent') recent[key]=true;
+                else if(name=='answered') replies[key]=true;
+                else if(match(name,/^win[1-4]$/)) wins[endpoint]='GT'+substr(name,3);
+                else if(match(name,/^next[1-4]$/)) next[endpoint]='GT'+substr(name,4);
+                else if(match(name,/^pin[1-4]$/)) pins[key]={gt:'GT'+substr(name,3),t:t};
+                else if(match(name,/^log[1-4]$/))
+                    push(logs, {server:endpoint,gt:'GT'+substr(name,3),key:key,t:t});
             }
         }
-        return endpoint;
+        // nft exposes whole seconds. A new flow also records its successor.
+        let prev={GT1:'GT4',GT2:'GT1',GT3:'GT2',GT4:'GT3'};
+        function rank(server,gt) {
+            return mode=='rotate' && prev[next[server]]==gt ? 1:0;
+        }
+        function phase(k) {
+            if (recent[k]) return steady[k]?'steady':'reply';
+            return replies[k] || steady[k] ? 'brief':'waiting';
+        }
+        sort(logs,function(a,b){ return b.t-a.t || rank(b.server,b.gt)-rank(a.server,a.gt); });
+        let result={history:[]},best=-1;
+        for(let l in logs) {
+            let k=l.key, pin=pins[k], live=pin && pin.gt==l.gt;
+            push(result.history,{server:l.server,gt:l.gt,state:live?phase(k):'past'});
+            if(length(result.history)>=6) break;
+        }
+        // Long matches outlive the 15 minute history.
+        for(let k,p in pins) {
+            let server=split(k,'@')[0], score=2*p.t+rank(server,p.gt);
+            if (score<=best) continue;
+            best=score;
+            result.server=server;
+            result.gt=p.gt;
+            result.phase=phase(k);
+            result.next=mode=='rotate'?(wins[server] || next[server] || 'GT1'):mode;
+        }
+        return result;
     } catch (e) { return null; }
 }
 function info() {
@@ -38,21 +70,23 @@ function info() {
     let used=read('/var/run/gamehub-media/used');
     let netcount=(ids[2]=='base')?'/usr/share/gamehub131/count':conf+'packs/ip.'+ids[2]+'/count';
     let root = '/var/run/gamehub/', row = split(read(root + 'state'), ' ');
-    let hw=split(read(conf+'device'),' '), pc=hw[0], lan=hw[1], wan=hw[2], store=hw[5];
+    let legacy=access(conf+'gt132/legacy'), hw=split(read(conf+(legacy?'gt132/device':'device')),' '), pc=hw[0], lan=hw[1], wan=hw[2], store=hw[5];
     let path=store=='ram'?'/tmp':store=='internal'?'/etc/gamehub131':store;
     let arch=hw[4], live=store=='ram'||store=='internal'||index(read('/proc/self/mountinfo'),' '+path+' rw,')>=0;
     let st=live?statvfs(path):null, folder=path+(store=='internal'?'/cores':'/gamehub131-cores');
-    let cached=access(folder+'/0.7.7.tgz');
+    let cached=access(legacy?'/mnt/usb/gamehub/tachyon-core':folder+'/0.7.7.tgz');
     let state = row[0] || 'off';
     if (state == 'active' && !access('/proc/' + read(root+'pid') + '/cmdline')) state='stale';
+    let mode=row[2]||'rotate', gt={};
     let automatic=row[1]=='auto', server=automatic ? '' : (row[1] || '');
-    if (automatic && state=='active') {
-        server=detect();
-        if (server==null) { state='detect'; server=''; }
+    if (state=='active') {
+        gt=detect(mode);
+        if (gt==null) { state='detect'; gt={}; }
+        if (automatic) server=gt.server || '';
     }
     let ram = match(read('/proc/meminfo'), /MemAvailable:\s*([0-9]+)/);
     return {
-        version: '1.3.1',
+        version: '1.3.2', strategy:mode, gt:gt.gt||'', nextGT:gt.next||'', phase:gt.phase||'', history:gt.history||[],
         params:read(conf+'settings')||'bolvan off none 1024-65535 1024-65535 - - -',
         flow:ids[0]=='base'?'2.0.0':ids[0], zapver:ids[1]=='base'?read(conf+'initial'):ids[1],
         tach:ids[3]=='base'?'0.7.7':ids[3], liveCore:read(root+'session/version'), count:read(netcount), custom:active!='base base base base',
@@ -63,17 +97,18 @@ function info() {
         memory: ram ? +ram[1] : 0, up: int(split(read('/proc/uptime'),' ')[0]),
         wan: read('/sys/class/net/'+wan+'/carrier') == '1', lan: int(read('/sys/class/net/'+lan+'/speed') || '0'),
         rx: +read('/sys/class/net/'+wan+'/statistics/rx_bytes'), tx: +read('/sys/class/net/'+wan+'/statistics/tx_bytes'),
-        zap: access('/usr/share/gamehub131/zap/nfqws2') ? (exec('pidof nfqws2 >/dev/null 2>&1 && echo up || echo down')) : 'absent'
+        zap: access(legacy?'/etc/init.d/zapret2':'/usr/share/gamehub131/zap/nfqws2') ? (exec('pidof nfqws2 >/dev/null 2>&1 && echo up || echo down')) : 'absent'
     };
 }
 return { gamehub: {
     status: { call: function() { return info(); } },
-    start: { args: { server: '' }, call: function(req) {
-        let v = req.args.server;
-        if (type(v)=='string' && v=='auto') return run('start auto');
+    start: { args: { server: '', strategy: '' }, call: function(req) {
+        let v = req.args.server, mode = req.args.strategy || 'rotate';
+        if (mode!='rotate' && mode!='GT1' && mode!='GT2' && mode!='GT3' && mode!='GT4') return { result:'strategy' };
+        if (type(v)=='string' && v=='auto') return run('start auto '+mode);
         if (type(v) != 'string' || length(v)>21 || match(v, /[^0-9.:]/) ||
             !match(v, /^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}:[0-9]{4,5}$/)) return { result: 'address' };
-        return run('start ' + v);
+        return run('start ' + v+' '+mode);
     } },
     media: { args: { mode:'', settings:'' }, call: function(req) {
         let v=req.args.mode, p=req.args.settings;
