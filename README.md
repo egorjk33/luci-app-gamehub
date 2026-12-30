@@ -71,4 +71,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downlo
 
 Проект [egorjk33](https://github.com/egorjk33). В разработке, тестировании и подготовке документации использовался OpenAI Codex. Благодарность [bol-van](https://github.com/bol-van/zapret2), [Flowseal](https://github.com/Flowseal/zapret-discord-youtube) и [Dushnilin](https://github.com/Dushnilin/tachyon-core) за их проекты.
 
-Код Game Hub распространяется по [GNU GPL версии 3](LICENSE) (`GPL-3.0-only`). Для материалов Flowseal и загружаемых компонентов действуют [отдельные условия](THIRD_PARTY.md). Game Hub — независимый проект, не связанный с Valve, FACEIT или командой OpenWrt.
+Код Game Hub распространяется по [GNU GPL версии 3](LICENSE) (`GPL-3.0-only`). Для материалов Flowseal и загружаемых компонентов действуют [отдельные условия](THIRD_PARTY.md). Game Hub — независимый проект, не связанный с Valve, FACEIT или командой OpenWrt. Делал под себя, изначальной целью было включение в OpenWRT "старого интернета" и возможность установки всего перечисленного на openwrt в один клик. В итоге, рабочий фейсит, дискорд, ютуб, установка в один клик. Буду обновлять так же под себя, возможно кому-то будет полезно. 
+
+
