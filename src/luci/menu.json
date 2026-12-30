@@ -1,0 +1,8 @@
+{
+  "admin/services/gamehub": {
+    "title": "Game Hub",
+    "order": 35,
+    "action": { "type": "view", "path": "gamehub" },
+    "depends": { "acl": [ "luci-app-gamehub" ] }
+  }
+}

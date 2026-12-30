@@ -1,0 +1,7 @@
+{
+  "luci-app-gamehub": {
+    "description": "View Game Hub and control CS2 and media profiles",
+    "read": { "ubus": { "gamehub": [ "status" ] } },
+    "write": { "ubus": { "gamehub": [ "start", "stop", "media" ] } }
+  }
+}

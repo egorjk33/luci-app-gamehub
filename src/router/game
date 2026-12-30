@@ -1,0 +1,195 @@
+#!/bin/sh
+# Game Hub 1.3.1. Automatic mode uses a loopback UDP listener only.
+set -eu
+umask 077
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+. /usr/share/gamehub131/platform
+write_config(){
+cat >config.json <<CONFIG
+{
+  "log":{"level":"info"},
+  "inbounds":[{"type":"tproxy","tag":"steam-in","listen":"$host","listen_port":$port,"network":"udp"}],
+  "outbounds":[{"type":"desync","tag":"GT1","mode":"none","udp_fake":true,"udp_keep_socket":true,"udp_repeats":1,"udp_out_range":"1-2","udp_fake_payload":"0x000100502112a4425a4b4b7568477865706e64300006000951427a503a746e576b000000c0570004000003e7802a0008b6bcef7bb3f7289800250000002400046e001eff00080014aa4f94f91ff5cebedfec9e66add3dd9bb795ed6e802800042b1fb635"}],
+  "route":{"final":"GT1"}
+}
+CONFIG
+}
+run=/var/run/gamehub
+job=$run/session
+ip4() { if [ -x /usr/libexec/ip-full ]; then /usr/libexec/ip-full -4 "$@"; else ip -4 "$@"; fi; }
+idle() {
+    ! ip4 rule show | grep -Eq '^10991:|lookup 42724( |$)' &&
+    ! ip4 route show table all | grep -Eq 'table 42724( |$)'
+}
+allowed() {
+    [ "$1" != auto ] || return 0
+    printf '%s\n' "$1" | awk -F '[.:]' '
+    NR==1 && NF==5 {
+        for (i=1;i<=5;i++) if ($i !~ /^[0-9]+$/ || ($i~/^0/ && length($i)>1) || (i<5 && $i>255)) exit 1
+        if ($5<1024 || $5>65535 || $1==0 || $1==10 || $1==127 || $1>=224) exit 1
+        if ($1==100 && $2>=64 && $2<=127 || $1==169 && $2==254 || $1==172 && $2>=16 && $2<=31) exit 1
+        if ($1==192 && ($2==168 || $2==0 && ($3==0 || $3==2))) exit 1
+        if ($1==198 && ($2==18 || $2==19 || $2==51 && $3==100) || $1==203 && $2==0 && $3==113) exit 1
+        ok=1
+    }
+    END {exit !(ok && NR==1)}'
+}
+state() {
+    printf '%s %s\n' "$1" "${endpoint:-}" >"$run/state.$$"
+    mv -f "$run/state.$$" "$run/state"
+}
+error() { echo "$1"; exit 0; }
+[ ! -L "$run" ] || exit 1
+mkdir -p "$run"
+case "${1:-}" in
+    selftest)
+        host=127.0.0.1 port=42724
+        unpack_core base || exit 1
+        ip4 rule show >/dev/null
+        nft -c -f - <<NFT
+create table ip gh_portable_validation
+add chain ip gh_portable_validation watch { type filter hook prerouting priority mangle + 5; policy accept; }
+add rule ip gh_portable_validation watch iifname "$lan" ip saddr $pc udp dport 27015 tproxy to 127.0.0.1:42724
+add rule ip gh_portable_validation watch udp dport 443 queue num 4874 bypass
+NFT
+        exit $?;;
+    validate)
+        [ "$#" = 2 ] || exit 1
+        host=127.0.0.1 port=42724
+        write_config
+        "$2" check -c config.json >/dev/null 2>&1
+        exit $?;;
+    start)
+        [ ! -e /var/run/gamehub-install.lock ] || error busy
+        endpoint=${2:-}
+        allowed "$endpoint" || error address
+        [ ! -e "$job" ] || error busy
+        idle || error conflict
+        storage_ok || error usb
+        mkdir "$job" 2>/dev/null || error busy
+        state starting
+        if ! start-stop-daemon -S -b -x /usr/libexec/gamehub -- worker "$endpoint"; then
+            state failed
+            rmdir "$job" || :
+            error failed
+        fi
+        echo ok
+        exit 0;;
+    stop)
+        if [ -d "$job" ]; then : >"$job/stop" 2>/dev/null || :; fi
+        echo ok
+        exit 0;;
+    worker)
+        endpoint=${2:-}
+        allowed "$endpoint" && [ -d "$job" ] || exit 1;;
+    *) exit 2;;
+esac
+host=${endpoint%:*}
+port=${endpoint##*:}
+rule=0 route=0 pid='' result=failed auto_table=0
+if [ "$endpoint" = auto ]; then
+    host=127.0.0.1
+    port=42724
+    policy() { ip4 rule "$1" priority 10991 iif $lan from $pc/32 ipproto udp fwmark 0x474831/0xffffffff table 42724; }
+    localroute() { ip4 route "$1" local 0.0.0.0/0 dev lo table 42724; }
+else
+    policy() { ip4 rule "$1" priority 10991 iif $lan from $pc/32 to "$host/32" ipproto udp dport "$port" table 42724; }
+    localroute() { ip4 route "$1" local "$host/32" dev lo table 42724; }
+fi
+install_auto() {
+    nft -f - <<GT1_NFT
+create table ip gh_gt1
+table ip gh_gt1 {
+    set streams {
+        type ipv4_addr . inet_service . inet_service
+        flags dynamic,timeout
+        size 32
+        timeout 45s
+        gc-interval 5s
+    }
+    chain watch {
+        type filter hook prerouting priority mangle + 5; policy accept;
+        iifname != "$lan" return
+        ip saddr != $pc return
+        meta l4proto != udp return
+        meta mark != 0 return
+        ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.168.0.0/16, 198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/3 } return
+        udp dport 1024-65535 udp length 520 @th,64,8 0x20 @th,72,8 5-255 @th,80,8 0x00 fib daddr oifname "$wan" add @streams { ip daddr . udp dport . udp sport }
+        ip daddr . udp dport . udp sport @streams update @streams { ip daddr . udp dport . udp sport } counter tproxy to 127.0.0.1:42724 meta mark set 0x474831
+    }
+}
+GT1_NFT
+}
+finish() {
+    trap - EXIT INT TERM HUP
+    set +e
+    if [ "$auto_table" = 1 ]; then
+        nft delete table ip gh_gt1 2>/dev/null || { nft list table ip gh_gt1 >/dev/null 2>&1 && result=cleanup; }
+    fi
+    if [ "$rule" = 1 ]; then policy del || result=cleanup; fi
+    if [ "$route" = 1 ]; then localroute del || result=cleanup; fi
+    if [ -n "$pid" ]; then kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; fi
+    rm -f "$job/stop" "$job/config.json" "$job/core" "$job/version" "$job/cached" "$job/checked"
+    state "$result"
+    rmdir "$job" 2>/dev/null
+}
+fail() { result=$1; exit 1; }
+trap finish EXIT
+trap 'result=off; exit 0' TERM HUP INT
+cd "$job"
+export HOME="$job"
+echo "$$" > "$run/pid"
+storage_ok || fail usb
+[ "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 55000 ] || fail memory
+[ "$(df -k /tmp | awk 'END {print $4}')" -ge 30000 ] || fail memory
+id=$(awk '{print $4}' /etc/gamehub131/active 2>/dev/null || :)
+if [ -z "$id" ] || [ "$id" = base ] || ! unpack_core "$id"; then
+    unpack_core base || fail core
+fi
+if [ "$endpoint" = auto ]; then
+    nft list table ip gh_gt1 >/dev/null 2>&1 && fail conflict
+    ip4 rule show | grep -qi 'fwmark 0x474831' && fail conflict
+    [ -d /sys/class/net/$lan ] && [ -d /sys/class/net/$wan ] || fail wan
+else
+    ip4 route get "$host" | awk -v w="$wan" '{for(i=1;i<NF;i++)if($i=="dev"&&$(i+1)==w)ok=1} END{exit !ok}' || fail wan
+fi
+hex=$(echo "$host:$port" | awk -F '[.:]' '{printf "%02X%02X%02X%02X:%04X",$4,$3,$2,$1,$5}')
+grep -qi " $hex " /proc/net/udp && fail conflict
+write_config
+./core check -c config.json >/dev/null 2>&1 || fail core
+./core run -c config.json >/dev/null 2>&1 </dev/null &
+pid=$!
+i=0
+while ! grep -qi " $hex " /proc/net/udp; do
+    kill -0 "$pid" 2>/dev/null && [ "$i" -lt 10 ] || fail listener
+    [ ! -f stop ] || { result=off; exit 0; }
+    sleep 1
+    i=$((i+1))
+done
+idle || fail conflict
+localroute add || fail route
+route=1
+policy add || fail route
+rule=1
+if [ "$endpoint" = auto ]; then
+    # A local routing lookup sends no packet. Only the exact mark can select this table.
+    ip4 route get 192.0.2.1 from $pc iif $lan mark 0x474831 ipproto udp dport 27024 | grep -q '^local .*dev lo' || fail route
+    install_auto || fail detect
+    auto_table=1
+else
+    ip4 route get "$host" from $pc iif $lan ipproto udp dport "$port" | grep -q '^local .*dev lo' || fail route
+    ip4 route get "$host" | awk -v w="$wan" '{for(i=1;i<NF;i++)if($i=="dev"&&$(i+1)==w)ok=1} END{exit !ok}' || fail wan
+fi
+state active
+while [ ! -f stop ]; do
+    kill -0 "$pid" 2>/dev/null || fail coreexit
+    if [ "$auto_table" = 1 ]; then
+        i=$((i+1))
+        if [ "$i" -ge 15 ]; then
+            nft list chain ip gh_gt1 watch >/dev/null 2>&1 || fail detect
+            i=0
+        fi
+    fi
+    sleep 1
+done
+result=off

@@ -1,0 +1,23 @@
+name: Совместимость с роутером
+description: Результат проверки на конкретном устройстве
+title: "[Совместимость] "
+body:
+  - type: input
+    id: hardware
+    attributes:
+      label: Модель и аппаратная ревизия
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: Версии OpenWrt, ядра, Game Hub и архитектура
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Что проверили и с каким результатом
+      description: Укажите хранилище, режим GT1, работу профилей и результат после перезагрузки. Уберите адреса, ключи и пароли.
+    validations:
+      required: true

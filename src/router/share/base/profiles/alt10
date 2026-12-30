@@ -1,0 +1,9 @@
+gt --out-range=-n3 --payload=tls_client_hello --lua-desync=fake:blob=stun:tcp_ts=-600000:repeats=6 --lua-desync=fake:blob=tls_4pda:tcp_ts=-600000:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_sferum:tcp_ts=-600000:repeats=6 --payload=unknown --lua-desync=fake:blob=stun:tcp_ts=-600000:repeats=6:payload=all --lua-desync=fake:blob=tls_4pda:tcp_ts=-600000:repeats=6:payload=all
+dm --payload=tls_client_hello --lua-desync=fake:blob=tls_google:tcp_ts=-600000:repeats=6
+gu --out-range=-n2 --payload=all --lua-desync=fake:blob=ACTIVE_GAME:repeats=12:payload=all
+tls --payload=tls_client_hello --lua-desync=fake:blob=stun:tcp_ts=-600000:repeats=6 --lua-desync=fake:blob=tls_4pda:tcp_ts=-600000:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_sferum:tcp_ts=-600000:repeats=6
+voice --payload=discord_ip_discovery,stun --lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6
+iq --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6
+qu --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6
+it --payload=tls_client_hello --lua-desync=fake:blob=stun:tcp_ts=-600000:repeats=6 --lua-desync=fake:blob=tls_4pda:tcp_ts=-600000:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_sferum:tcp_ts=-600000:repeats=6
+yt --payload=tls_client_hello --lua-desync=fake:blob=tls_google:tcp_ts=-600000:ip_id=zero:repeats=6

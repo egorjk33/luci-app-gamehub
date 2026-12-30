@@ -1,0 +1,10 @@
+gt --out-range=-n3 --payload=tls_client_hello,http_req --lua-desync=hostfakesplit:host=ozon.ru:tcp_ts=-600000:repeats=4
+dm --payload=tls_client_hello --lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000:repeats=4
+gv --payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_ts=-600000:ip_id=zero:repeats=11 --lua-desync=multidisorder:pos=1,sld+2,midsld+2,endhost-3:ip_id=zero
+gu --out-range=-n2 --payload=all --lua-desync=fake:blob=ACTIVE_GAME:repeats=12:payload=all
+tls --payload=tls_client_hello,http_req --lua-desync=hostfakesplit:host=ozon.ru:tcp_ts=-600000:tcp_md5:repeats=4
+voice --payload=discord_ip_discovery,stun --lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6
+iq --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6
+qu --payload=quic_initial --lua-desync=fake:blob=quic_google2:repeats=4:ip_id=zero --lua-desync=fake:blob=quic_google3:repeats=1:ip_id=zero --lua-desync=send:repeats=1:dir=out:ip_id=zero
+it --payload=tls_client_hello,http_req --lua-desync=hostfakesplit:host=ozon.ru:tcp_ts=-600000:repeats=4
+yt --payload=tls_client_hello --lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000:ip_id=zero:repeats=4

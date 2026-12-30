@@ -1,0 +1,33 @@
+name: Ошибка
+description: Установка, интерфейс или работа профиля
+title: "[Ошибка] "
+body:
+  - type: markdown
+    attributes:
+      value: "Не прикладывайте пароли, адреса подключения, полные дампы или резервные копии. Для уязвимостей см. SECURITY.md."
+  - type: input
+    id: device
+    attributes:
+      label: Модель роутера, OpenWrt и архитектура
+      placeholder: "OpenWrt 25.12.7, x86_64, QEMU"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия Game Hub, хранилище и активный профиль
+      placeholder: "1.3.1 Portable, RAM, GT1 Авто"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Как воспроизвести и какой результат ожидался
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что произошло и короткий текст ошибки без личных данных
+    validations:
+      required: true

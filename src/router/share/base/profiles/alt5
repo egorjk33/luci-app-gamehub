@@ -1,0 +1,6 @@
+gt --out-range=-n4 --lua-desync=syndata --payload=all --lua-desync=multidisorder:payload=all
+gu --out-range=-n3 --payload=all --lua-desync=fake:blob=ACTIVE_GAME:repeats=14:payload=all
+tls --payload=tls_client_hello,http_req --lua-desync=fake:blob=tls_google3:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=7 --lua-desync=fake:blob=stun2:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=3 --lua-desync=multidisorder:pos=1,midsld:ip_id=zero
+voice --payload=discord_ip_discovery,stun --lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6 --lua-desync=fake:blob=quic_google3:repeats=1
+iq --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6
+qu --payload=quic_initial --lua-desync=fake:blob=quic_google2:repeats=5 --lua-desync=fake:blob=quic_google3:repeats=1 --lua-desync=udplen:increment=32:min=1200:max=1300

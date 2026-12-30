@@ -1,0 +1,51 @@
+# Hardware options recorded by the local installer. This is data, never sourced as commands.
+read -r pc lan wan za ta store < /etc/gamehub131/device || exit 1
+case "$pc$lan$wan$za$ta" in ''|*[!0-9A-Za-z._-]*) exit 1;; esac
+case "$store" in
+ internal) core_dir=/etc/gamehub131/cores;;
+ ram) core_dir=/tmp/gamehub131-cores;;
+ /mnt/*)
+    case "${store#/mnt/}" in ''|.|..|*/*|*[!0-9A-Za-z._-]*) exit 1;; esac
+    core_dir=$store/gamehub131-cores;;
+ *) exit 1;;
+esac
+storage_ok() {
+    case "$store" in
+      /mnt/*)
+        [ ! -L "$store" ] && [ ! -L /mnt ] &&
+        awk -v p="$store" '$5==p && $6~/^rw,/ && / - ext4 / {ok=1} END{exit !ok}' /proc/self/mountinfo || return 1;;
+      ram) if [ ! -e "$core_dir" ]; then mkdir -m 700 "$core_dir" || return 1; fi;;
+    esac
+    [ ! -L "$core_dir" ] && [ -d "$core_dir" ] &&
+      ls -ldn "$core_dir" | awk 'NR==1 && $3==0 && $1~/^drwx------/{ok=1} END{exit !ok}' || return 1
+    [ "$store" = ram ] || cmp -s /etc/gamehub131/owner "$core_dir/.owner"
+}
+getsum(){ sha256sum "$1" | awk '{print $1}'; }
+verify(){ [ -f "$1" ] && [ ! -L "$1" ] && [ "$(getsum "$1")" = "$2" ]; }
+# Cache the official compressed artifact. A volatile cache is refilled after reboot.
+unpack_core(){
+    local vid file want expected path
+    vid=$1
+    if [ "$vid" = base ]; then
+        vid=0.7.7
+        want=$(awk -v a="$ta" '$1==a{print $3}' /usr/share/gamehub131/cores)
+        expected=$(awk -v a="$ta" '$1==a{print $4}' /usr/share/gamehub131/cores)
+    else
+        case "$vid" in ''|*[!0-9.]*) return 1;; esac
+        want=$(cat "/etc/gamehub131/packs/tach.$vid/digest") || return 1
+        expected=$(cat "/etc/gamehub131/packs/tach.$vid/sha") || return 1
+    fi
+    [ "${#want}" = 64 ] && [ "${#expected}" = 64 ] && storage_ok || return 1
+    file=tachyon-core-$ta-v${vid}_light
+    path=$core_dir/$vid.tgz
+    if [ ! -f "$path" ] && [ "$store" = ram ]; then
+        (ulimit -f 26000; curl -q --proto '=https' --proto-redir '=https' -fsSL --max-filesize 12582912 --connect-timeout 8 --max-time 100 -o cached "https://github.com/Dushnilin/tachyon-core/releases/download/v$vid/$file.tar.gz") &&
+        verify cached "$want" && mv -f cached "$path" || return 1
+    fi
+    [ -f "$path" ] && [ ! -L "$path" ] || return 1
+    dd if="$path" of=checked bs=65536 count=192 2>/dev/null && verify checked "$want" || return 1
+    (ulimit -f 41000; tar -xzOf checked "./$file" >core) && verify core "$expected" && chmod 700 core || return 1
+    rm -f checked
+    write_config && ./core check -c config.json >/dev/null 2>&1 || return 1
+    echo "$vid" >version
+}

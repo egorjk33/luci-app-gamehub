@@ -1,0 +1,221 @@
+#!/bin/ash
+# Game Hub 1.3.1. Selected profiles persist. Running services are not auto-started.
+set -uf
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 077
+cd / || exit 1
+dir=/var/run/gamehub-media
+procq=/proc/net/netfilter/nfnetlink_queue
+acct=/proc/sys/net/netfilter/nf_conntrack_acct
+queue=4874
+table=gamehub_media
+ytd=youtube.com,youtu.be,youtube-nocookie.com,googlevideo.com,ytimg.com,youtubei.googleapis.com,youtube.googleapis.com,yt3.ggpht.com,yt3.googleusercontent.com
+ds=discord.com,discord.gg,discordapp.com,discordapp.net,discord.media,discordcdn.com,discord.gift,discordstatus.com,discord.co,discord.new
+. /usr/share/gamehub131/platform
+find_core(){
+    bin=/usr/share/gamehub131/zap/nfqws2
+    libfile=/usr/share/gamehub131/zap/zapret-lib.lua.gz
+    dpifile=/usr/share/gamehub131/zap/zapret-antidpi.lua.gz
+}
+valid() {
+    case "$1" in
+      bolvan|general|alt|alt2|alt3|alt4|alt5|alt6|alt7|alt8|alt9|alt10|alt11|alt12|alt13|alt14|fake|fake1|fake2|fake3|fake4|simple|simple1|simple2|exp) return 0;;
+      *) return 1;;
+    esac
+}
+. /usr/share/gamehub131/common
+config() {
+    [ "$#" = 8 ] && valid "$1" || return 1
+    printf '%s\n' "$*" | awk -f "$home/params.awk" || return 1
+    preset=$1 gf=$2 net=$3 tcp=$4 udp=$5 plus=$6 minus=$7 hosts=$8
+    return 0
+}
+engine() {
+    local f args key tls qu yt dm gv it iq gt gu voice x h p full
+    f=$flow/profiles/$preset
+    [ "$preset" != bolvan ] || f=$flow/profiles/general
+    tls='' qu='' yt='' dm='' gv='' it='' iq='' gt='' gu='' voice=''
+    [ -s "$f" ] || return 1
+    while read -r key args; do
+        case "$key" in
+            tls) tls=$args;; qu) qu=$args;; yt) yt=$args;; dm) dm=$args;; gv) gv=$args;;
+            it) it=$args;; iq) iq=$args;; gt) gt=$args;; gu) gu=$args;; voice) voice=$args;;
+            *) return 1;;
+        esac
+    done < "$f"
+    [ -n "$tls" ] && [ -n "$qu" ] && [ -n "$voice" ] && [ -n "$gt" ] && [ -n "$gu" ] || return 1
+    set -- "$@" --user=nobody --qnum="$queue" --fwmark=0x40000000 --lua-init=@"$libfile" --lua-init=@"$dpifile"
+    if [ "$preset" = bolvan ]; then
+        tls='--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tcp_md5:tcp_seq=-10000 --lua-desync=multidisorder:pos=1,midsld'
+        qu='--payload=quic_initial --lua-desync=fake:blob=fake_default_quic:repeats=6'
+        voice='--payload=discord_ip_discovery --lua-desync=fake:blob=fake_default_quic:repeats=6'
+        yt=$tls dm=$tls it=$tls iq=$qu
+    fi
+    if [ "$preset" != bolvan ] || [ "$gf" != off ]; then
+        set -- "$@" --lua-init=@"$home/lib.lua"
+        [ "$preset" != fake3 ] || set -- "$@" '--lua-init=zero4=string.char(15)'
+        while read -r key args; do set -- "$@" "--blob=$key:@$flow/$key"; done < "$home/templates"
+    fi
+    x='--ipset-exclude-ip=0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.168.0.0/16,224.0.0.0/3'
+    [ "$minus" = - ] || x="$x,$minus"
+    h="--hostlist-exclude=$flow/list-exclude"
+    full="--hostlist=$flow/list-general --hostlist-domains=$ds"
+    [ "$hosts" = - ] || full="$full --hostlist-domains=$hosts"
+    # All arguments below come from fixed profile data or validated lists. No evaluation.
+    set -- "$@" --filter-udp=443 --filter-l7=quic "$x" "$h" $full --hostlist="$flow/list-google" --hostlist-domains="$ytd" $qu
+    if [ "$preset" = bolvan ]; then p=discord; else p=discord,stun; fi
+    set -- "$@" --new --filter-udp=19294-19344,50000-50100 --filter-l7="$p" "$x" $voice
+    set -- "$@" --new --filter-tcp=2053,2083,2087,2096,8443 --hostlist-domains=discord.media "$x" ${dm:-$tls}
+    if [ -n "$gv" ]; then set -- "$@" --new --filter-tcp=443 --hostlist-domains=googlevideo.com "$x" $gv; fi
+    set -- "$@" --new --filter-tcp=443 --hostlist="$flow/list-google" --hostlist-domains="$ytd" "$x" ${yt:-$tls}
+    set -- "$@" --new --filter-tcp=80,443 "$x" "$h" $full $tls
+    case "$net" in
+        loaded) x="$x --ipset=$ips"; [ "$plus" = - ] || x="$x --ipset-ip=$plus";;
+        own) x="$x --ipset-ip=$plus";;
+    esac
+    if [ "$net" != none ]; then
+        set -- "$@" --new --filter-udp=443 --filter-l7=quic $x "$h" $iq
+        set -- "$@" --new --filter-tcp=80,443,8443 --filter-l7=http,tls $x "$h" ${it:-$tls}
+        case "$gf" in tcp|both) set -- "$@" --new --filter-tcp="$tcp" $x $gt;; esac
+        case "$gf" in udp|both) set -- "$@" --new --filter-udp="$udp" $x $gu;; esac
+    fi
+    "$bin" "$@"
+}
+test_profile() {
+    engine --dry-run </dev/null || return 1
+    if "$bin" --help </dev/null 2>&1 | grep -q -e '--intercept='; then engine --intercept=0 </dev/null || return 1; fi
+}
+rules() {
+    cat <<NFT
+create table inet $table
+add chain inet $table generated { type filter hook output priority -401; policy accept; }
+add rule inet $table generated meta nfproto ipv4 oifname "$wan" meta mark 0x40000000 notrack
+add chain inet $table pc { type filter hook postrouting priority srcnat + 1; policy accept; }
+add rule inet $table pc meta nfproto != ipv4 return
+add rule inet $table pc oifname != "$wan" return
+add rule inet $table pc meta mark & 0x40000000 != 0 return
+add rule inet $table pc ct direction != original return
+add rule inet $table pc ct original ip saddr != $pc return
+add rule inet $table pc tcp dport { 80,443,2053,2083,2087,2096,8443 } ct original packets 1-15 counter queue num $queue bypass
+add rule inet $table pc udp dport { 443,19294-19344,50000-50100 } ct original packets 1-6 counter queue num $queue bypass
+NFT
+    case "$gf" in tcp|both) echo "add rule inet $table pc tcp dport { $tcp } ct original packets 1-5 counter queue num $queue bypass";; esac
+    case "$gf" in udp|both) echo "add rule inet $table pc udp dport { $udp } ct original packets 1-5 counter queue num $queue bypass";; esac
+}
+ours() {
+    pid=$(cat "$dir/pid" 2>/dev/null) || return 1
+    case "$pid" in ''|*[!0-9]*) return 1;; esac
+    [ "$pid" -gt 1 ] && [ -r "/proc/$pid/cmdline" ] &&
+      tr '\000' '\n' 2>/dev/null < "/proc/$pid/cmdline" | grep -Fxq -- "--pidfile=$dir/pid"
+}
+listening() {
+    ours && awk -v q="$queue" '$1==q{ok=1} END{exit !ok}' "$procq" 2>/dev/null
+}
+has_table() { nft list table inet "$table" >/dev/null 2>&1; }
+state() {
+    if [ ! -f "$dir/mode" ]; then echo off
+    elif listening && has_table; then cat "$dir/mode"
+    else echo stale; fi
+}
+stop_own() {
+    if [ -f "$dir/owned" ]; then
+        if has_table; then nft delete table inet "$table" || return 1; fi
+        if [ "$(cat "$dir/owned")" = 0 ] && [ "$(cat "$acct")" = 1 ] && [ -w "$acct" ]; then
+            (echo 0 > "$acct") 2>/dev/null || :
+        fi
+        rm -f "$dir/owned"
+    fi
+    if ours; then
+        kill -TERM "$pid" 2>/dev/null || :
+        i=0
+        while ours; do
+            i=$((i+1))
+            [ "$i" -lt 3 ] || return 1
+            sleep 1
+        done
+    fi
+    rm -f "$dir/mode" "$dir/pid" "$dir/used"
+}
+foreign() {
+    local other
+    for other in $(pidof nfqws2); do
+        [ "$other" != "$1" ] && [ -r "/proc/$other/status" ] || continue
+        grep -q '^State:[[:space:]]*Z' "/proc/$other/status" 2>/dev/null || return 0
+    done
+    return 1
+}
+launch() {
+    has_table && return 1
+    foreign "" && return 1
+    engine --daemon --pidfile="$dir/pid" </dev/null >"$dir/last.log" 2>&1 || return 1
+    i=0
+    until listening; do
+        i=$((i+1))
+        [ "$i" -le 3 ] || return 1
+        sleep 1
+    done
+    rules >"$dir/rules" || return 1
+    cat "$acct" >"$dir/owned" || return 1
+    nft -f "$dir/rules" >>"$dir/last.log" 2>&1 || return 1
+    [ "$(cat "$acct")" = 1 ] && listening && has_table || return 1
+    echo "$selected" >"$dir/used"
+    echo both >"$dir/mode"
+}
+done_with() { echo "$1"; exit 0; }
+goal=${1:-}
+case "$goal" in
+ status) state; exit 0;;
+ check)
+    shift
+    if [ "$#" = 4 ]; then paths "$@" || exit 1; else paths $(versions) || exit 1; fi
+    config $(current) && test_profile || exit 1
+    config general both loaded 1024-65535 1024-65535 - - - && test_profile || exit 1
+    config alt11 off none 1024-65535 1024-65535 - - - && test_profile || exit 1
+    exit 0;;
+ configure|on|off|reload) ;;
+ *) done_with invalid;;
+esac
+[ ! -L "$dir" ] || done_with conflict
+mkdir -p "$dir" || done_with failed
+[ "$(ls -nd "$dir" | awk '{print $3}')" = 0 ] || done_with conflict
+chmod 700 "$dir" || done_with failed
+mkdir "$dir/lock" 2>/dev/null || done_with busy
+trap 'rm -f "$db/next.$$";rmdir "$dir/lock" 2>/dev/null || :' EXIT
+trap 'exit 1' INT TERM HUP
+if [ "$goal" = off ]; then
+    stop_own && done_with ok
+    done_with cleanup
+fi
+before=$(state)
+[ "$before" != stale ] || done_with stale
+prev=$(current)
+selected=$(versions)
+oldfiles=$(cat "$dir/used" 2>/dev/null || echo "$selected")
+new=$prev
+if [ "$goal" = configure ]; then shift; new=$*; fi
+config $new || done_with invalid
+paths $selected || done_with missing
+[ "$goal" != configure ] || echo "$new" >"$db/next.$$" || done_with storage
+test_profile >"$dir/check.log" 2>&1 || done_with syntax
+rules | sed 's/gamehub_media/gh131_validate/g' | nft -c -f - >>"$dir/check.log" 2>&1 || done_with ranges
+if [ "$before" = off ] && [ "$goal" = configure ]; then
+    mv -f "$db/next.$$" "$db/settings" || done_with storage
+    done_with ok
+fi
+mine=''
+if ours; then mine=$pid; fi
+foreign "$mine" && done_with conflict
+if has_table && [ ! -f "$dir/owned" ]; then done_with conflict; fi
+if nft list table inet zapret2 2>/dev/null | grep -q 'queue '; then done_with conflict; fi
+stop_own || done_with cleanup
+if launch; then
+    if [ "$goal" != configure ] || mv -f "$db/next.$$" "$db/settings"; then done_with ok; fi
+fi
+stop_own || done_with cleanup
+if [ "$before" != off ]; then
+    cp "$dir/last.log" "$dir/failed.log" 2>/dev/null || :
+    selected=$oldfiles
+    paths $selected && config $prev && launch && done_with restored
+    stop_own || done_with cleanup
+fi
+done_with failed

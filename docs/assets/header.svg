@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="288" viewBox="0 0 1280 288" role="img" aria-labelledby="name description">
+  <title id="name">Game Hub · OpenWrt</title>
+  <desc id="description">LuCI dashboard for gaming and network profiles</desc>
+  <defs>
+    <linearGradient id="background" x2="95%" y2="60%">
+      <stop stop-color="#0b1626"/><stop offset="1" stop-color="#142941"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#128473" stop-opacity=".36"/><stop offset="1" stop-color="#147c7b" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#87b5c3" opacity=".21"/></pattern>
+    <clipPath id="frame"><rect width="1280" height="288" rx="26"/></clipPath>
+    <linearGradient id="fade"><stop stop-color="#192b3f" stop-opacity="0"/><stop offset="1" stop-color="#192b3f"/></linearGradient>
+    <linearGradient id="path"><stop stop-color="#54ffe0" stop-opacity=".1"/><stop offset=".24" stop-color="#54ffe0"/><stop offset="1" stop-color="#70ead4"/></linearGradient>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="288" fill="url(#background)"/>
+    <ellipse cx="995" cy="154" rx="480" ry="310" fill="url(#glow)"/>
+    <rect x="665" width="615" height="288" fill="url(#grid)"/>
+    <g fill="none" stroke="#477291" stroke-width="2.5" opacity=".73" stroke-linejoin="round">
+      <path d="M651 213H754L842 61H887L935 -20M745 320L825 183H896L966 65H1176L1231 -26M1002 304L1059 206H1252L1292 135"/>
+      <path d="M727 0L781 93H853M1191 138H1236L1284 53M982 111H1069L1139 230H1295" opacity=".74"/>
+    </g>
+    <g stroke="url(#path)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M645 240H835L909 111H1068L1125 14H1298"/>
+      <path d="M833 269H961L1024 160H1179L1240 54H1298" stroke="#88acff" stroke-width="5"/>
+    </g>
+    <g fill="#102337" stroke="#67f0d7" stroke-width="6">
+      <circle cx="835" cy="240" r="12"/><circle cx="1068" cy="111" r="13"/><circle cx="1179" cy="160" r="10" stroke="#8bb1ff" stroke-width="4"/>
+    </g>
+    <circle cx="1068" cy="111" r="26" fill="none" stroke="#78f8d7" opacity=".38" stroke-width="2"/>
+    <rect x="70" y="58" width="65" height="65" rx="19" fill="#15373e" stroke="#225957"/>
+    <g transform="translate(78 65) scale(1.55)" stroke="#68f0cc" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3" fill="none">
+      <path d="M4 23h6l6-14h7M13 24h7l4-9h4"/><circle cx="25" cy="9" r="2.3"/>
+    </g>
+    <g font-family="DejaVu Sans,Arial,sans-serif">
+      <text x="159" y="101" font-size="23" letter-spacing="3.5" font-weight="bold" fill="#83efd4">OpenWrt  /  LuCI</text>
+      <text x="64" y="225" font-size="106" letter-spacing="-5.5" font-weight="bold" fill="#f3f8ff">Game Hub</text>
+    </g>
+  </g>
+</svg>

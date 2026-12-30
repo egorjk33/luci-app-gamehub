@@ -1,0 +1,19 @@
+home=/usr/share/gamehub131
+db=/etc/gamehub131
+packs=$db/packs
+default='bolvan off none 1024-65535 1024-65535 - - -'
+current() { cat "$db/settings" 2>/dev/null || echo "$default"; }
+versions() { cat "$db/active" 2>/dev/null || echo 'base base base base'; }
+paths() {
+    flow=$home/base
+    ips=$home/ips.gz
+    case "$1 $2 $3 $4" in *[!0-9a-fs.\ ]*) return 1;; esac
+    [ "$1" = base ] || flow=$packs/flow.$1
+    [ "$3" = base ] || ips=$packs/ip.$3/ips.gz
+    if [ "$2" = base ]; then find_core || return 1; else
+        bin=$packs/zap.$2/nfqws2
+        libfile=$packs/zap.$2/zapret-lib.lua.gz
+        dpifile=$packs/zap.$2/zapret-antidpi.lua.gz
+    fi
+    [ -x "$bin" ] && [ -f "$libfile" ] && [ -f "$dpifile" ] && [ -s "$ips" ] && [ -s "$flow/list-general" ]
+}

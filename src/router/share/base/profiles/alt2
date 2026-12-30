@@ -1,0 +1,9 @@
+gt --out-range=-n3 --payload=all --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_google:payload=all
+dm --payload=tls_client_hello --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_google
+gu --out-range=-n2 --payload=all --lua-desync=fake:blob=ACTIVE_GAME:repeats=12:payload=all
+tls --payload=tls_client_hello,http_req --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_google
+voice --payload=discord_ip_discovery,stun --lua-desync=fake:blob=ACTIVE_DISCORD:repeats=6
+iq --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6
+qu --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6
+it --payload=tls_client_hello,http_req --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_google
+yt --payload=tls_client_hello --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_google:ip_id=zero
