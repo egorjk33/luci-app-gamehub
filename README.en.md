@@ -1,6 +1,6 @@
 ![Game Hub · OpenWrt / LuCI](docs/assets/header.svg)
 
-[Русский](README.md) · **English** · [Stable 1.3.1](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
+[Русский](README.md) · **English** · [Preview 1.3.2](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2) · [Stable 1.3.1](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
 
 **1.3.2 test build.** With automatic rotation on, retry `connect` yourself after a failed connection. Each new recognized flow to the same server advances GT1 → GT2 → GT3 → GT4 → GT1. A flow keeps its profile until 45 seconds of outbound inactivity. Short bursts of replies do not stop rotation. Sustained replies after five seconds give that profile priority for the next attempt. This is a heuristic. Stopping GT clears the history.
 
@@ -16,7 +16,9 @@ The installer needs at least 60,000 KiB of available RAM, 39,000 KiB in `/tmp` a
 
 The PS1 downloads Zapret2 and proprietary Tachyon Core from their respective maintainers. **Review the [Tachyon Core license](https://github.com/Dushnilin/tachyon-core/blob/v0.7.7/LICENSE) before installation.** The release does not bundle either executable. The license for Game Hub does not cover the separate programs.
 
-## Install
+## Install 1.3.2
+
+[Windows installer](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/OpenWrt-GameHub-1.3.2-Portable.ps1) · [Full ZIP with source](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/GameHub-1.3.2-Portable.zip) · [SHA-256 checksums](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/SHA256SUMS)
 
 Copy the PS1 from the ZIP’s `GameHub/dist` directory to Downloads, or build it with `python3 build.py`. Verify the SHA256SUMS supplied with this build. To upgrade an unmodified 1.3.1 Portable or supported personal USB edition, stop GT and use `-Action Upgrade` with the installation command below. Use `-Action Rollback` to restore 1.3.1. Zapret can stay running during either operation.
 

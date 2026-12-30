@@ -21,7 +21,7 @@ Portable 1.3.2 устанавливается одним файлом из Windo
 
 1. В LuCI открой **Система → Резервное копирование / Обновление прошивки**. Сохрани архив настроек локально. Он может содержать пароли и ключи.
 2. Закрепи IPv4 игрового ПК за его MAC-адресом в настройках DHCP. Изменение адреса без переназначения профиля может направить правила на другое устройство.
-3. Сохрани `OpenWrt-GameHub-1.3.2-Portable.ps1` из папки `GameHub/dist` комплекта ZIP в «Загрузки». Ознакомься с [лицензиями внешних компонентов](../THIRD_PARTY.md).
+3. Сохрани [установщик 1.3.2](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/OpenWrt-GameHub-1.3.2-Portable.ps1) и [SHA256SUMS](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/SHA256SUMS) в «Загрузки». Скрипт также лежит в папке `GameHub/dist` [полного архива ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/GameHub-1.3.2-Portable.zip). Ознакомься с [лицензиями внешних компонентов](../THIRD_PARTY.md).
 4. Для обновления имеющейся установки выбери режим Upgrade ниже. Установщик поддерживает исходные версии Portable 1.3.1 и персональную USB 1.3.1 с известными контрольными суммами.
 
 ## Проверка файла

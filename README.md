@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1"><img alt="Portable 1.3.1" src="https://img.shields.io/badge/Portable-1.3.1-167d68?style=flat-square"></a>
+  <a href="https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2"><img alt="Preview 1.3.2" src="https://img.shields.io/badge/Preview-1.3.2-855bcb?style=flat-square"></a>
   <img alt="OpenWrt 24.10 / 25.12" src="https://img.shields.io/badge/OpenWrt-24.10%20%7C%2025.12-23689c?style=flat-square">
   <img alt="Windows PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-345785?style=flat-square">
   <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/Game%20Hub-GPLv3-56637b?style=flat-square"></a>
@@ -15,9 +16,14 @@
 
 **Game Hub** добавляет в LuCI одну страницу для управления подключением игрового ПК. Включи авторотацию перед входом в CS2, выбери профиль Запрета или посмотри, чем занят канал WAN. После настройки можно закрыть вкладку и PowerShell. Службы продолжат работать на роутере.
 
-**Тестовая сборка 1.3.2** содержит [авторотацию GT](docs/guide.md). Установщик лежит в `dist` комплекта ZIP. Из исходников его можно собрать командой `python3 build.py`. Публичный релиз 1.3.1 содержит только GT1.
+### Скачать Game Hub
 
-Для обновления с 1.3.1 останови GT, оставь Запрет включённым и открой [инструкцию по обновлению и откату](docs/install.md#обновление-с-131-и-откат). Порядок ниже предназначен для первой установки.
+| Версия | Профили для CS2 | Файлы |
+| --- | --- | --- |
+| [1.3.2 · предварительная](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2) | Авторотация и ручной выбор GT1–GT4 | [Установщик PS1](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/OpenWrt-GameHub-1.3.2-Portable.ps1) · [ZIP с исходниками](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/GameHub-1.3.2-Portable.zip) · [SHA-256](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/SHA256SUMS) |
+| [1.3.1 · стабильная](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1) | GT1 | [Установщик PS1](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) · [Все файлы](https://github.com/egorjk33/luci-app-gamehub/tree/downloads/v1.3.1) |
+
+В 1.3.2 ты повторяешь `connect` в игре, а роутер подбирает профиль для каждого нового потока. [Как работает ротация](docs/guide.md) · [Обновление с 1.3.1 и откат](docs/install.md#обновление-с-131-и-откат)
 
 [![Панель Game Hub с автоматическим определением сервера, графиком WAN и выбором стратегии](docs/assets/dashboard.png)](docs/assets/overview.png)
 
@@ -33,7 +39,7 @@
 | **Мониторинг** | Приём и отдача WAN за последнюю минуту по всей сети, интерфейсы, время работы, свободная память и место на диске. |
 | **Обновления** | Проверка по расписанию, ручная установка и возврат к исходным версиям компонентов. |
 
-## Быстрый старт
+## Первая установка 1.3.2
 
 Нужны официальный **OpenWrt 24.10.x или 25.12.x**, firewall4, SSH-доступ root из домашней сети и Windows с PowerShell 5.1+ и OpenSSH. Роутер должен иметь доступ к GitHub и репозиториям своей прошивки. Флешка необязательна.
 
