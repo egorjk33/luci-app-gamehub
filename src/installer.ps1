@@ -1,7 +1,7 @@
-# Game Hub 1.3.1 Portable / OpenWrt. Windows PowerShell 5.1+ and OpenSSH.
+# Game Hub 1.3.2 Portable / OpenWrt. Windows PowerShell 5.1+ and OpenSSH.
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Install','Rebind','Remove')][string]$Action='Install',
+    [ValidateSet('Check','Install','Rebind','Remove','Upgrade','Rollback')][string]$Action='Install',
     [string]$Router='192.168.1.1',
     [ValidateRange(1,65535)][int]$Port=22,
     [string]$ClientIP='auto',
@@ -28,7 +28,7 @@ $body=@'
 @SHELL@
 '@
 $body=$body.Replace('__ACTION__',$mode).Replace('__CLIENT__',$ClientIP).Replace('__LAN__',$Lan).Replace('__WAN__',$Wan).Replace('__STORE__',$Storage)
-Write-Host "Game Hub 1.3.1 Portable - $mode - $Router"
+Write-Host "Game Hub 1.3.2 Portable - $mode - $Router"
 Write-Host 'Use the router SSH password if prompted. Do not close this window.'
 $ok=$false
 $body | & ssh.exe -4 -T -p $Port -o ConnectTimeout=12 -o ServerAliveInterval=20 -o ServerAliveCountMax=5 "root@$Router" "tr -d '\r' | sh -s" | ForEach-Object {
@@ -36,7 +36,7 @@ $body | & ssh.exe -4 -T -p $Port -o ConnectTimeout=12 -o ServerAliveInterval=20 
     Write-Host $_
 }
 if ($LASTEXITCODE -ne 0 -or !$ok) {throw 'Not completed. See the router message above.'}
-if ($mode -eq 'install' -or $mode -eq 'rebind') {
+if ($mode -in 'install','upgrade','rollback','rebind') {
     Write-Host 'Open LuCI > Services > Game Hub (Ctrl+F5).'
     Write-Host "http://$Router/cgi-bin/luci/admin/services/gamehub"
 }

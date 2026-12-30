@@ -9,8 +9,8 @@ import zipfile
 
 root = Path(__file__).resolve().parent
 out = root / 'dist'
-ps = 'dist/OpenWrt-GameHub-1.3.1-Portable.ps1'
-stamp = 'GameHub-1.3.1'
+ps = 'dist/OpenWrt-GameHub-1.3.2-Portable.ps1'
+stamp = 'GameHub-1.3.2'
 header = re.compile(r'^===== GAMEHUB FILE (\S+) (utf8|crlf|base64) ([a-f0-9]{64}) =====\n', re.M)
 end = '\n===== END GAMEHUB FILE =====\n'
 sha = lambda b: hashlib.sha256(b).hexdigest()
@@ -73,7 +73,7 @@ def main():
     with zipfile.ZipFile(zpath) as archive:
         assert archive.testzip() is None
         assert {k.removeprefix('GameHub/'): archive.read(k) for k in archive.namelist()} == records
-    intro = f"""Game Hub 1.3.1 Portable для OpenWrt
+    intro = f"""Game Hub 1.3.2 Portable для OpenWrt
 Полный снимок проекта для вкладки «Проекты» в ChatGPT. Начни с README.md.
 Внутри {len(records)} файлов. Исходный код, тесты, инструкции и собранный установщик сохранены вместе.
 Установщик Windows — {ps}

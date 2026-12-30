@@ -1,6 +1,8 @@
 ![Game Hub · OpenWrt / LuCI](docs/assets/header.svg)
 
-[Русский](README.md) · **English** · [Download for Windows](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) · [Release and checksums](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
+[Русский](README.md) · **English** · [Stable 1.3.1](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
+
+**1.3.2 test build.** With automatic rotation on, retry `connect` yourself after a failed connection. Each new recognized flow to the same server advances GT1 → GT2 → GT3 → GT4 → GT1. A flow keeps its profile until 45 seconds of outbound inactivity. Short bursts of replies do not stop rotation. Sustained replies after five seconds give that profile priority for the next attempt. This is a heuristic. Stopping GT clears the history.
 
 **Game Hub** adds a Russian-language dashboard to LuCI for one IPv4 gaming PC. It manages CS2 connections, Zapret2 profiles and component updates on the router. You can close PowerShell and the browser after setup.
 
@@ -16,10 +18,10 @@ The PS1 downloads Zapret2 and proprietary Tachyon Core from their respective mai
 
 ## Install
 
-Download the PS1 and [SHA256SUMS](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/SHA256SUMS) linked in the release notes. The [full ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/GameHub-1.3.1-Portable.zip) also contains the ready-to-run PS1. If your browser shows the script as text, save it with a .ps1 extension. Save the script in Downloads on the gaming PC. Compare the hash before running it.
+Copy the PS1 from the ZIP’s `GameHub/dist` directory to Downloads, or build it with `python3 build.py`. Verify the SHA256SUMS supplied with this build. To upgrade an unmodified 1.3.1 Portable or supported personal USB edition, stop GT and use `-Action Upgrade` with the installation command below. Use `-Action Rollback` to restore 1.3.1. Zapret can stay running during either operation.
 
 ```powershell
-$file = "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.1-Portable.ps1"
+$file = "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.2-Portable.ps1"
 Get-FileHash $file -Algorithm SHA256
 ```
 
@@ -30,7 +32,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router 192.168.1.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router 192.168.1.1
 ```
 
-After `HUB-OK-install`, open **LuCI → Services → Game Hub**. Reserve the gaming PC's IPv4 address in DHCP. GT1 and Zapret start disabled and stay off after a reboot until you enable them.
+After `HUB-OK-install`, open **LuCI → Services → Game Hub**. Reserve the gaming PC's IPv4 address in DHCP. GT and Zapret start disabled and stay off after a reboot until you enable them.
 
 | Option | Use |
 | --- | --- |
@@ -38,15 +40,15 @@ After `HUB-OK-install`, open **LuCI → Services → Game Hub**. Reserve the gam
 | `-Port 2222` | Change the SSH port from 22. |
 | `-Lan br-lan -Wan pppoe-wan` | Override the Linux network devices. |
 | `-Storage /mnt/usb` | Use a mounted writable ext4 partition. No formatting is performed. |
-| `-Storage auto` | Use internal storage when at least 24,000 KiB remain after dependencies. Otherwise use RAM and download the GT1 core again on first use after reboot. |
+| `-Storage auto` | Use internal storage when at least 24,000 KiB remain after dependencies. Otherwise use RAM and download the GT core again on first use after reboot. |
 | `-Action Rebind -ClientIP 192.168.1.50` | Change the PC and re-detect interfaces. |
 | `-Action Remove` | Remove the app, its settings and scheduled job. System dependencies remain. |
 
-Stop GT1 and Zapret and wait for updates to finish before changing the PC or removing Game Hub. The installer refuses to overwrite a legacy installation.
+Stop GT and Zapret and wait for updates to finish before changing the PC or removing Game Hub. Rebind and Remove require the Portable edition.
 
 ## Dashboard
 
-- **CS2 / FACEIT** — enable GT1 in **Авто** before connecting. **Вручную** accepts a public IPv4 address and UDP port, without a password. Detection is heuristic. Server availability and latency depend on your network.
+- **CS2 / FACEIT** — enable GT rotation in **Авто** before connecting. **Вручную** accepts a public IPv4 address and UDP port, without a password. Detection is heuristic. Server availability and latency depend on your network.
 - **Запрет** — choose the default profile or one of 24 Flowseal adaptations and click **Применить**. Game Filter and IPSet start disabled. WAN traffic totals include all devices.
 - **Обновления** — compatible third-party updates run on Sundays at 04:17 router time. Choose **Только проверять** to check only or **Вручную** for manual updates. **Вернуть исходные версии** restores bundled defaults and selects check-only mode. Firmware and the dashboard itself are excluded.
 

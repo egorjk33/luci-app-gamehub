@@ -14,9 +14,9 @@ with sync_playwright() as ctx:
  page.set_content("""<!doctype html><html lang="ru"><meta charset="utf-8"><style>body{margin:0;padding:24px 26px;background:#101b2c}</style><main></main></html>""")
  page.evaluate("""() => {
  window.L={hasViewPermission:()=>true};window.E=(name,attr)=>Object.assign(document.createElement(name),attr);
- window.state={version:'1.3.1',client:'10.44.22.116',lanName:'br-home',wanName:'uplink',arch:'x86_64',store:'internal',cached:true,params:'bolvan off none 1024-65535 1024-65535 - - -',flow:'2.0.0',zapver:'1.0.9',tach:'0.7.7',count:26485,schedule:'auto',report:'',media:'both',rx:0,tx:0,state:'off',server:'',memory:146000,lan:1000,wan:true,awg:true,up:863,ready:true,volume:true,free:30990296832,total:31036538880,zap:'up'};
+ window.state={version:'1.3.2',client:'10.44.22.116',lanName:'br-home',wanName:'uplink',arch:'x86_64',store:'internal',cached:true,params:'bolvan off none 1024-65535 1024-65535 - - -',flow:'2.0.0',zapver:'1.0.9',tach:'0.7.7',count:26485,schedule:'auto',report:'',media:'both',rx:0,tx:0,state:'off',server:'',memory:146000,lan:1000,wan:true,awg:true,up:863,ready:true,volume:true,free:30990296832,total:31036538880,zap:'up'};
  window.rpc={declare:(p)=>async (ip,d,y)=>{if(p.method=='status')return state;
- if(p.method=='media'){if(ip==='configure')state.params=d;else if(ip==='on'||ip==='off'){state.media=ip==='on'?'both':'off';state.zap=ip==='on'?'up':'down';}else state.schedule=ip;}else if(p.method=='start'){state.automatic=ip==='auto';state.server=state.automatic?'':ip;state.busy=true;state.state='active';}else if(p.method=='stop'){state.busy=false;state.state='off';}
+ if(p.method=='media'){if(ip==='configure')state.params=d;else if(ip==='on'||ip==='off'){state.media=ip==='on'?'both':'off';state.zap=ip==='on'?'up':'down';}else state.schedule=ip;}else if(p.method=='start'){state.strategy=d;state.automatic=ip==='auto';state.server=state.automatic?'':ip;state.busy=true;state.state='active';}else if(p.method=='stop'){state.busy=false;state.state='off';}
  return {result:'ok'}}};window.view={extend:x=>x};window.poll={add:fn=>window.refresh=fn};window.ui={addNotification:()=>{}};
  window.clock=Date.now();Date.now=()=>window.clock;
  }""")
@@ -29,17 +29,34 @@ with sync_playwright() as ctx:
  page.set_default_timeout(3000)
  assert f('strategy').locator('option').count()==25
  assert page.locator('button[role=switch]').count()==1
+ assert f('gtStrategy').input_value()=='rotate'
+ assert f('gtStrategy').locator('option').count()==5
+ page.evaluate('window.confirm=()=>true')
+ for mode in ['GT3','rotate']:
+  f('gtStrategy').select_option(mode)
+  f('toggle').click()
+  page.wait_for_function("state.busy && document.querySelector('[data-id=toggle]').textContent.includes('Остановить')")
+  assert page.evaluate('state.strategy')==mode and page.evaluate('state.automatic')
+  assert f('gtStrategy').is_disabled()
+  page.evaluate('''async()=>{Object.assign(state,{gt:state.strategy==='rotate'?'GT1':state.strategy,
+   server:'203.0.113.42:27039',nextGT:'GT2',phase:'brief',
+   history:[{gt:'GT1',server:'203.0.113.42:27039',state:'brief'}]});await refresh()}''')
+  assert f('gtRows').locator('.gh-row').count()==1
+  assert ('GT2' in f('gtNext').text_content())==(mode=='rotate')
+  f('toggle').click()
+  page.wait_for_function("!state.busy && !document.querySelector('[data-id=gtStrategy]').disabled")
  if screenshots:
   page.evaluate('''async () => {
     Object.assign(state,{client:'192.168.10.25',lanName:'br-lan',wanName:'wan',store:'/mnt/usb',
-      state:'active',busy:true,server:'203.0.113.42:27039',automatic:true,up:50835,
+      state:'active',busy:true,strategy:'rotate',gt:'GT2',nextGT:'GT2',phase:'steady',
+      history:[{gt:'GT2',server:'203.0.113.42:27039',state:'steady'},{gt:'GT1',server:'203.0.113.42:27039',state:'past'}],server:'203.0.113.42:27039',automatic:true,up:50835,
       report:'2026-12-27 04:17\\nflow same -\\nzap same -\\ntach same -\\nip same -'});
     clock+=5000;state.rx+=12*625000;state.tx+=4*625000;await refresh();
   }''')
   top = page.locator('.gh-media').first.bounding_box()
   page.screenshot(path=str(assets/'dashboard.png'),clip={'x':0,'y':0,'width':1140,'height':top['y']+top['height']+12},full_page=True)
   page.screenshot(path=str(assets/'overview.png'),full_page=True)
- page.locator('.gh-details summary').click()
+ page.locator('.gh-media .gh-details summary').click()
  f('strategy').select_option('alt11')
  f('filter').select_option('udp')
  assert f('ipset').input_value()=='loaded'

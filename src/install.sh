@@ -75,7 +75,7 @@ storage(){
        if [ "$(space /etc)" -ge 24000 ]; then selected=internal; else selected=ram; fi
     else selected=$store; fi
     case "$selected" in
-      ram) say 'RAM cache. First GT1 launch after reboot requires GitHub.';;
+      ram) say 'RAM cache. First GT launch after reboot requires GitHub.';;
       internal) [ "$(space /etc)" -ge 23500 ] || fail 'Use -Storage ram or an ext4 mount.';;
       /mnt/*)
         [ ! -L "$selected" ] && [ ! -L /mnt ] &&
@@ -169,6 +169,7 @@ clean(){
     rc=$?
     set +e
     trap - EXIT INT TERM HUP
+    if [ -n "$rescue" ]; then restore_gt; fi
     if [ "$rolling" = 1 ]; then
         say 'Undoing Game Hub files. Shared system dependencies are kept.'
         [ "$havecron" != 1 ] || cronset del
@@ -228,7 +229,7 @@ install_hub(){
     "$tool" check >"$stage/test" 2>&1 || { tail -10 "$stage/test"; fail 'Zapret2 compatibility check failed.'; }
     (cd "$stage"; /usr/libexec/gamehub selftest) || fail 'Tachyon or TProxy compatibility check failed.'
     say 'Zapret2, Tachyon, nftables and routing checks passed.'
-    echo 'GameHub-Portable-1.3.1' >"$db/portable"
+    echo 'GameHub-Portable-1.3.2' >"$db/portable"
     reload || fail 'Cannot reload rpcd.'
     n=0
     until ubus -S call gamehub status 2>/dev/null |grep -Fq '"ready":true'; do
@@ -238,21 +239,21 @@ install_hub(){
     havecron=1
     cronset add || fail 'Could not schedule weekly updates.'
     rolling=0
-    say 'Ready. GT1, Zapret and Game Filter are OFF. Weekly updates: Sunday 04:17.'
+    say 'Ready. GT, Zapret and Game Filter are OFF. Weekly updates: Sunday 04:17.'
 }
 existing(){
     local current ch cl cw cz ct cs q
-    [ -f "$db/portable" ] && [ "$(cat "$db/portable")" = GameHub-Portable-1.3.1 ] || fail 'Existing or different Game Hub installation. Left intact.'
+    [ -f "$db/portable" ] && [ "$(cat "$db/portable")" = GameHub-Portable-1.3.2 ] || fail 'Existing or different Game Hub installation. Left intact.'
     [ -f "$db/manifest" ] && (cd /; sha256sum -c "$db/manifest" >/dev/null) || fail 'Files were modified. Automatic changes stopped.'
     read -r ch cl cw cz ct cs <"$db/device"
-    say "Portable 1.3.1 present: PC $ch, LAN $cl, WAN $cw, $ct, $cs."
+    say "Portable 1.3.2 present: PC $ch, LAN $cl, WAN $cw, $ct, $cs."
     case "$action" in
        check|install)
          "$tool" check >"$stage/test" 2>&1 || fail 'Existing installation needs attention.'
          ubus -S call gamehub status || fail 'Game Hub API unavailable.'
          say 'Kept current settings. Use -Action Rebind to change the PC or interfaces.'; return 0;;
     esac
-    [ ! -d /var/run/gamehub/session ] && [ ! -d /var/run/gh131-update ] && [ ! -d /var/run/gamehub-media/lock ] && [ "$("$tool" status)" = off ] || fail 'Stop GT1 and Zapret, then wait for updates to finish.'
+    [ ! -d /var/run/gamehub/session ] && [ ! -d /var/run/gh131-update ] && [ ! -d /var/run/gamehub-media/lock ] && [ "$("$tool" status)" = off ] || fail 'Stop GT and Zapret, then wait for updates to finish.'
     if [ "$action" = rebind ]; then
        interfaces
        echo "$pc $lan $wan $cz $ct $cs" >"$db/next-device"
@@ -278,6 +279,7 @@ existing(){
     reload
     say 'Removed Game Hub and its settings. System packages are retained.'
 }
+@UPGRADE@
 main(){
     [ "$(id -u)" = 0 ] && [ -f /etc/openwrt_release ] || fail 'Connect to OpenWrt as root.'
     mkdir /var/run/gamehub-install.lock 2>/dev/null || fail 'Another installer is running.'
@@ -285,7 +287,7 @@ main(){
     trap 'exit 1' INT TERM HUP
     stage=$(mktemp -d /tmp/gh-port.XXXXXX)
     for f in "$db" "$base" "$tab" /etc/crontabs; do [ ! -L "$f" ] || fail "Symlink conflict: $f"; done
-    if [ -d "$db" ]; then existing; echo "HUB-OK-$action"; return 0; fi
+    if [ -d "$db" ]; then upgrade_or_existing; echo "HUB-OK-$action"; return 0; fi
     case "$action" in check|install) :;; *) fail 'Game Hub Portable is not installed.';; esac
     for f in $items usr/share/gamehub131 etc/gamehub131; do
         [ ! -e "/$f" ] && [ ! -L "/$f" ] || fail "Existing /$f. Nothing overwritten."
