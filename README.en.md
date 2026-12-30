@@ -1,6 +1,6 @@
 ![Game Hub · OpenWrt / LuCI](docs/assets/header.svg)
 
-[Русский](README.md) · **English** · [Download for Windows](https://github.com/egorjk33/luci-app-gamehub/releases/download/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) · [Release and checksums](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
+[Русский](README.md) · **English** · [Download for Windows](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) · [Release and checksums](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
 
 **Game Hub** adds a Russian-language dashboard to LuCI for one IPv4 gaming PC. It manages CS2 connections, Zapret2 profiles and component updates on the router. You can close PowerShell and the browser after setup.
 
@@ -16,7 +16,7 @@ The PS1 downloads Zapret2 and proprietary Tachyon Core from their respective mai
 
 ## Install
 
-Download the PS1 and SHA256SUMS from the same release. Save the script in Downloads on the gaming PC. Compare the hash before running it.
+Download the PS1 and [SHA256SUMS](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/SHA256SUMS) linked in the release notes. The [full ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/GameHub-1.3.1-Portable.zip) also contains the ready-to-run PS1. If your browser shows the script as text, save it with a .ps1 extension. Save the script in Downloads on the gaming PC. Compare the hash before running it.
 
 ```powershell
 $file = "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.1-Portable.ps1"

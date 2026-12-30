@@ -15,7 +15,7 @@
 
 **Game Hub** добавляет в LuCI одну страницу для управления подключением игрового ПК. Включи GT1 перед входом в CS2, выбери профиль Запрета или посмотри, чем занят канал WAN. После настройки можно закрыть вкладку и PowerShell. Службы продолжат работать на роутере.
 
-[**Скачать установщик для Windows**](https://github.com/egorjk33/luci-app-gamehub/releases/download/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) · [Релиз и SHA-256](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
+[**Скачать установщик для Windows**](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) · [Комплект ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/GameHub-1.3.1-Portable.zip) · [Релиз и SHA-256](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
 
 [![Панель Game Hub с автоматическим определением сервера, графиком WAN и выбором стратегии](docs/assets/dashboard.png)](docs/assets/overview.png)
 
@@ -38,7 +38,7 @@
 > [!IMPORTANT]
 > Перед установкой сохрани резервную копию OpenWrt. Скрипт ставит системные зависимости и добавляет еженедельное задание cron. Для работы GT1 роутер скачивает проприетарный [Tachyon Core на условиях автора](https://github.com/Dushnilin/tachyon-core/blob/v0.7.7/LICENSE). Ознакомься с ними до установки. Старые персональные сборки Game Hub автоматически не заменяются.
 
-1. Скачай PS1 в «Загрузки» на **игровом ПК**. [Сверь SHA-256](docs/install.md#проверка-файла) со значением из релиза.
+1. Скачай PS1 в «Загрузки» на **игровом ПК**. Если браузер показывает текст, нажми Ctrl+S и сохрани файл с расширением .ps1 без .txt. [Сверь SHA-256](docs/install.md#проверка-файла) со значением из релиза.
 2. Выполни команду в PowerShell. Если адрес роутера другой, замени `192.168.1.1`. Для предварительной проверки добавь в конец `-Action Check`.
 
 ```powershell
