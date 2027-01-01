@@ -29,6 +29,8 @@
 
 [Контрольные суммы](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/SHA256SUMS) · [Все файлы](https://github.com/egorjk33/luci-app-gamehub/tree/downloads/v1.3.3) · [Предыдущая версия 1.3.2](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2) · [Стабильная 1.3.1](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
 
+**[Тест стратегий для LuCI](addons/strategy-test/README.md)** · Дополнение 0.1 проверяет 25 профилей на роутере. Текущий профиль Запрета продолжает работать. [Скачать отдельно](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/tools/strategy-test/0.1/GameHub-Strategy-Test.ps1).
+
 **Совместимость.** Базовый Portable работает отдельно. VPN-дополнения для роутера собраны под `mipsel_24kc` и требуют уже настроенных `pzawg` и `br-pzvpn`. Chrome Bridge в режиме роутера рассчитан на `192.168.1.1`. Смена страны действует на общую сеть с VPN и все профили через роутер. Включение прокси в каждом профиле независимое.
 
 [Как работает фоновый режим](docs/guide.md) · [Что изменилось](CHANGELOG.md)

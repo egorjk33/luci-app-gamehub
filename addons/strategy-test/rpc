@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-only
+'use strict';
+import { readfile, access, popen } from 'fs';
+const dir='/var/run/gamehub-probe/';
+function start(mode) {
+    if (access(dir+'job')) return {result:'busy'};
+    let cmd='start-stop-daemon -S -b -x /usr/libexec/gamehub-probe -- '+mode+' >/dev/null 2>&1 && echo ok';
+    let fh=popen(cmd,'r');
+    if (!fh) return {result:'failed'};
+    let ans=trim(fh.read('all') || '');
+    fh.close();
+    return {result:ans || 'failed'};
+}
+return { ghstrategy: {
+    status: { call:function() {
+        return { state:trim(readfile(dir+'state') || 'idle'), rows:trim(readfile(dir+'rows') || ''), running:access(dir+'job') };
+    } },
+    quick: { call:function(){return start('quick');} },
+    full: { call:function(){return start('full');} },
+    cancel: { call:function(){
+        let fh=popen('/usr/libexec/gamehub-probe cancel 2>/dev/null','r');
+        if (!fh) return {result:'failed'};
+        let ans=trim(fh.read('all') || '');
+        fh.close();
+        return {result:ans || 'failed'};
+    } }
+} };

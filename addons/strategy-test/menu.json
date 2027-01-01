@@ -1,0 +1,1 @@
+{"admin/services/ghstrategy":{"title":"Game Hub · Тест стратегий","order":36,"action":{"type":"view","path":"ghstrategy"},"depends":{"acl":["luci-app-ghstrategy"]}}}

@@ -1,0 +1,154 @@
+#!/bin/ash
+# SPDX-License-Identifier: GPL-3.0-only
+# No client packet is sent to this queue. Only curl locally originated TCP/443.
+set -uf
+umask 077
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+run=/var/run/gamehub-probe
+media=/usr/libexec/gamehub-media
+lock=/var/run/gamehub-media/lock
+[ ! -L "$run" ] && mkdir -p "$run" && chmod 700 "$run" || exit 1
+case "$1" in
+    cancel) [ ! -d "$run/job" ] || : >"$run/cancel"; echo ok; exit 0;;
+    quick|full) mode=$1;;
+    *) exit 1;;
+esac
+mkdir "$run/job" 2>/dev/null || exit 1
+rm -f "$run/cancel"
+: > "$run/rows"
+phase=error
+count=0
+total=0
+active=bolvan
+item=init
+held=no
+started=no
+owned=no
+status_line() {
+    echo "$1 $count $total $item $active" >"$run/s.tmp" && mv "$run/s.tmp" "$run/state"
+}
+fail() { phase=$1; exit 1; }
+clear_probe() {
+    if [ "$owned" = yes ]; then
+        nft delete table inet "$table" 2>/dev/null || return 1
+        owned=no
+    fi
+    if [ "$started" = yes ]; then
+        if ours; then
+            kill -TERM "$pid" 2>/dev/null || :
+            for delay in 0.1 0.2 0.5 1; do ours || break; sleep "$delay" 2>/dev/null || sleep 1; done
+            if ours; then return 1; fi
+        fi
+        rm -f "$dir/pid"
+        started=no
+    fi
+}
+finish_probe() {
+    trap - EXIT INT TERM HUP
+    clear_probe || phase=cleanup
+    [ "$held" != yes ] || rmdir "$lock" 2>/dev/null || :
+    rm -f "$run/job/functions" "$run/job/engine.log" "$run/job/pid" "$run/body" "$run/cancel"
+    rmdir "$run/job" 2>/dev/null || :
+    status_line "$phase"
+}
+trap finish_probe EXIT
+trap 'phase=cancelled; exit 1' INT HUP TERM
+status_line running
+case "$(sha256sum "$media" | awk '{print $1}')" in
+  65ce0e849b335503ad64ac108caaf8ed6dd98dee3e0a24d35fe0cb96932188c1|e087ea5e479751b2ebfc2f36a8a086be704db8086d386f3d2f456a793db4d6f2) ;;
+  *) fail version;;
+esac
+[ ! -d /var/run/gh131-update ] && mkdir -p /var/run/gamehub-media && mkdir "$lock" 2>/dev/null || fail busy
+held=yes
+# Import the installed build's profile parser and engine, without invoking its CLI.
+sed '/^goal=/,$d' "$media" >"$run/job/functions" || fail version
+wan=wan
+. "$run/job/functions"
+dir=$run/job
+queue=4875
+table=gh_strategy_probe
+wanip=$(ip -4 -o addr show dev "$wan" scope global | awk 'NR==1{split($4,a,"/");print a[1]}')
+[ -n "$wanip" ] || fail wan
+[ ! -d /var/run/gh131-update ] || fail busy
+has_table && fail occupied
+[ -r "$procq" ] && awk -v q="$queue" '$1==q{exit 1}' "$procq" || fail occupied
+command -v curl >/dev/null && paths $(versions) || fail version
+active=$(current | awk '{print $1}')
+valid "$active" || fail version
+profiles='bolvan general alt alt2 alt3 alt4 alt5 alt6 alt7 alt8 alt9 alt10 alt11 alt12 alt13 alt14 fake fake1 fake2 fake3 fake4 simple simple1 simple2 exp'
+[ "$mode" = full ] || profiles='bolvan general alt11 fake simple'
+todo="direct $active"
+for name in $profiles; do
+    [ "$active" = "$name" ] || todo="$todo $name"
+done
+set -- $todo end
+total=$#
+port=$((18000 + $$ % 11000))
+start=$(cut -d. -f1 /proc/uptime)
+check_stop() {
+    [ ! -f "$run/cancel" ] || fail cancelled
+    [ $(( $(cut -d. -f1 /proc/uptime) - start )) -lt 420 ] || fail timeout
+}
+seqno() { awk -v q="$queue" '$1==q{print $8}' "$procq"; }
+one() {
+    local url code rc timing n result
+    case "$1" in
+      yt) url=https://www.youtube.com/generate_204;;
+      dc) url=https://discord.com/api/v10/gateway;;
+    esac
+    check_stop
+    n=$(seqno)
+    : >"$run/body"
+    timing=$(curl -q -4 --noproxy '*' --interface "$wanip" --http1.1 -s --max-time 4 --connect-timeout 3 --local-port "$port" --max-filesize 8192 -o "$run/body" -w '%{http_code} %{time_total} %{local_port} %{local_ip}' "$url")
+    rc=$?
+    port=$((port + 1))
+    set -- $timing
+    code=${1:-000}
+    if [ "$rc" = 0 ] && { [ "${3:-}" != "$((port-1))" ] || [ "${4:-}" != "$wanip" ]; }; then
+        result=unverified
+    elif [ "$rc" = 0 ] && [ "$started" = yes ] && { ! listening || [ -z "$n" ] || [ "$(seqno)" = "$n" ]; }; then
+        result=unverified
+    else
+        case "$rc:$code" in
+          0:204) if [ "$url" = https://www.youtube.com/generate_204 ]; then result=ok; else result=reply; fi;;
+          0:200) if [ "$url" = https://discord.com/api/v10/gateway ] && grep -q 'wss://gateway\.discord\.gg' "$run/body"; then result=ok; else result=reply; fi;;
+          0:*) result=http-$code;;
+          *) result=curl-$rc;;
+        esac
+    fi
+    answer=$result
+    if [ "$result" = ok ]; then answer=$(awk -v t="${2:-0}" 'BEGIN{printf "%.0f",t*1000}'); fi
+}
+for item in "$@"; do
+    check_stop
+    status_line running
+    case "$item" in
+      direct|end) :;;
+      *)
+        awk '/^MemAvailable:/{ok=$2>=32768} END{exit !ok}' /proc/meminfo || fail memory
+        config "$item" off none 1024-65535 1024-65535 - - - || fail version
+        started=yes
+        if ! engine --daemon --pidfile="$dir/pid" </dev/null >"$dir/engine.log" 2>&1; then
+            clear_probe || fail cleanup
+            echo "$item engine engine" >>"$run/rows"
+            count=$((count+1))
+            continue
+        fi
+        for delay in 0.1 0.2 0.5 1 1; do listening && break; sleep "$delay" 2>/dev/null || sleep 1; done
+        listening || fail engine
+        next=$((port+1))
+        nft -f - <<NFT || fail nft
+create table inet $table
+add chain inet $table localout { type filter hook output priority -145; policy accept; }
+add rule inet $table localout meta nfproto ipv4 oifname "$wan" ip saddr $wanip meta mark & 0x40000000 == 0 tcp sport { $port, $next } tcp dport 443 counter queue num $queue bypass
+NFT
+        owned=yes;;
+    esac
+    one yt
+    youtube=$answer
+    one dc
+    clear_probe || fail cleanup
+    echo "$item $youtube $answer" >>"$run/rows"
+    count=$((count+1))
+done
+phase=done

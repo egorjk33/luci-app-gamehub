@@ -1,0 +1,1 @@
+{"luci-app-ghstrategy":{"description":"Game Hub strategy diagnostics","read":{"ubus":{"ghstrategy":["status"]}},"write":{"ubus":{"ghstrategy":["quick","full","cancel"]}}}}

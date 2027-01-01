@@ -36,6 +36,16 @@ addons/desktop-update/README.md
 addons/desktop-update/apply.sh
 addons/desktop-update/build.py
 addons/desktop-update/update.ps1
+addons/strategy-test/README.md
+addons/strategy-test/acl.json
+addons/strategy-test/menu.json
+addons/strategy-test/package.py
+addons/strategy-test/rpc
+addons/strategy-test/setup.ps1
+addons/strategy-test/setup.sh
+addons/strategy-test/test_ui.py
+addons/strategy-test/view.js
+addons/strategy-test/worker
 addons/wifi-vpn/README.md
 addons/wifi-vpn/acl.json
 addons/wifi-vpn/apply.sh
