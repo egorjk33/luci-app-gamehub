@@ -9,7 +9,8 @@ var start=rpc.declare({object:'gamehub',method:'start',params:['server','strateg
 var stop=rpc.declare({object:'gamehub',method:'stop',reject:true});
 var media=rpc.declare({object:'gamehub',method:'media',params:['mode','settings'],reject:true});
 var messages={
- strategy:'Выбери авторотацию или GT1–GT4.',
+ boot:'Не удалось включить фоновый запуск. Проверь службу gamehub-gt.',
+ strategy:'Выбери режим GT.',
  detect:'Автоопределение недоступно. Останови GT и попробуй ручной режим.',
  address:'Нужен публичный IPv4 и порт от 1024 до 65535. Скопируй только адрес, без пароля.',
  busy:'Сначала останови текущую сессию.',
@@ -132,6 +133,7 @@ return view.extend({
   </div>
   <label class="gh-strategy">Стратегия подключения
     <select data-id="gtStrategy">
+      <option value="smart">Сначала напрямую · GT при сбое</option>
       <option value="rotate">Авторотация · GT1 → GT2 → GT3 → GT4</option>
       <option value="GT1">GT1 · фиксированный</option>
       <option value="GT2">GT2 · фиксированный</option>
@@ -233,54 +235,63 @@ return view.extend({
   <div class="gh-row gh-stat"><span data-id="coreVersion">Tachyon Core 0.7.7</span><b data-id="core"></b></div>
   <div class="gh-row gh-stat"><span>Доступно ОЗУ</span><b data-id="memory"></b></div>
 </section>
-</div><div class="gh-foot">Game Hub 1.3.2 Portable · Обновление каждые 5 секунд · GT для игрового ПК</div>`;
+</div><div class="gh-foot">Game Hub 1.3.3 Portable · Обновление каждые 5 секунд · GT для игрового ПК</div>`;
     var input=field('host'), btn=field('toggle');
+    function gtLabel(v){return v==='Direct'?'Напрямую':v;}
     var auto=initial.busy?!!initial.automatic:true;
     input.value=initial.automatic?'':(initial.server||'');
     function showMode(s){
-      if(s.busy)auto=!!s.automatic;
+      var running=!!(s.busy||s.background);
+      if(running)auto=!!s.automatic;
       field('entry').hidden=auto;
       field('detected').hidden=!auto;
       field('auto').setAttribute('aria-pressed',String(auto));
       field('manual').setAttribute('aria-pressed',String(!auto));
-      field('auto').disabled=field('manual').disabled=!!s.busy||pending;
+      field('auto').disabled=field('manual').disabled=running||pending;
       var strategy=field('gtStrategy');
-      if(s.busy&&s.strategy)strategy.value=s.strategy;
-      strategy.disabled=!!s.busy||pending||L.hasViewPermission()===false;
-      var rotating=strategy.value==='rotate',live=s.state==='active';
+      if(running&&s.strategy)strategy.value=s.strategy;
+      strategy.disabled=running||pending||L.hasViewPermission()===false;
+      var rotating=strategy.value==='rotate',smart=strategy.value==='smart',live=s.state==='active';
       var found=auto&&live&&s.server;
       field('found').className=found?'gh-mono gh-focus':'';
-      txt('found',found||(live?'Жду подключения':s.busy?'…':'Определится в игре'));
+      txt('found',found||(live?'Жду подключения':running?'…':'Определится в игре'));
       var line;
-      if(!s.busy) line=rotating?'Включи до входа в CS2. После неудачи повтори connect в игре.':'Выбранный GT останется на всех попытках.';
+      if(smart){
+        if(!running)line=auto?'Фоновый режим запустится и после перезагрузки. Сначала игра подключается напрямую.':'Сначала напрямую, затем GT1–GT4 для указанного сервера. До перезагрузки.';
+        else if(!live)line=s.background&&!s.busy?'Фоновый режим ждёт запуска. Проверь USB и доступность сети.':'Запускаю фоновый режим…';
+        else if(s.phase==='steady')line=s.gt==='Direct'?'Пакеты идут напрямую. GT остаётся в режиме ожидания.':'Обмен устойчивый. '+s.gt+' останется до конца подключения.';
+        else if(s.phase==='timeout')line='Нет ответа 3 секунды. После обрыва повтори connect в CS2.';
+        else if(s.phase==='ended')line='Обмен завершён. Следующая попытка начнётся напрямую.';
+        else line='Сначала напрямую. После сбоя повтори connect в CS2. Роутер сам выберет GT1–GT4.';
+      }else if(!running)line=rotating?'Включи до входа в CS2. После неудачи повтори connect в игре.':'Выбранный GT останется на всех попытках.';
       else if(!live)line='Дождись готовности игрового профиля.';
       else if(!s.gt)line='Подключайся в CS2. Игровой профиль выбирается на роутере.';
       else if(s.phase==='steady')line='Обмен устойчивый. Профиль закреплён за потоком.';
       else if(rotating)line='Если вход не удался, повтори connect в CS2. Новый UDP-поток получит '+(s.nextGT||'GT1')+'.';
       else line='Фиксированный профиль. Для смены сначала останови GT.';
       txt('note',line);
-      var states={steady:'Устойчивый обмен',reply:'Есть ответы',brief:'Были ответы',waiting:'Ждём ответ',past:'Завершено'};
+      var states={steady:'Устойчивый обмен',reply:'Есть ответы',brief:'Были ответы',waiting:'Ждём ответ',past:'Завершено',timeout:'Нет ответа',ended:'Завершено'};
       txt('gtPhase',live&&s.gt?(states[s.phase]||'Подключение'):'');
-      txt('gtNext',live&&rotating&&s.gt&&s.nextGT?'Далее · '+s.nextGT:'');
+      txt('gtNext',live&&(rotating||smart&&s.phase==='timeout')&&s.gt&&s.nextGT?'Далее · '+gtLabel(s.nextGT):'');
       field('gtStatus').hidden=!(live&&s.gt);
       var rows=field('gtRows');
       rows.textContent='';
       (s.history||[]).slice(0,6).forEach(function(h){
         var row=document.createElement('div');
         row.className='gh-row gh-stat';
-        [h.gt,h.server,states[h.state]||''].forEach(function(v){
+        [gtLabel(h.gt),h.server,states[h.state]||''].forEach(function(v){
           var part=document.createElement('span');part.textContent=v;row.appendChild(part);
         });
         rows.appendChild(row);
       });
       field('gtHistory').hidden=!live||!rows.childNodes.length;
-      btn.textContent=s.busy?'Остановить GT':rotating?'Включить авторотацию':'Включить '+strategy.value;
-      tag('state',live?(s.gt||'GT готов'):(s.state==='detect'||s.state==='stale')?'Проверь GT':s.busy?'Запуск GT…':'GT выключен',live?'gh-on':'');
+      btn.textContent=running?(s.background?'Остановить фоновый режим':'Остановить GT'):smart?(auto?'Включить фоновый режим':'Включить для сервера'):rotating?'Включить авторотацию':'Включить '+strategy.value;
+      tag('state',live?(s.background?'В фоне · Автостарт':gtLabel(s.gt)||'GT готов'):(s.state==='detect'||s.state==='stale')?'Проверь GT':running?'Запуск GT…':'GT выключен',live?'gh-on':'');
     }
     field('gtStrategy').addEventListener('change',function(){showMode(current);});
     ['auto','manual'].forEach(function(k){
       field(k).addEventListener('click',function(){
-          if(pending||current.busy)return;
+          if(pending||current.busy||current.background)return;
           auto=k==='auto';showMode(current);
           txt('error',messages[current.state]||'');
           if(!auto)input.focus();
@@ -316,7 +327,7 @@ return view.extend({
     function put(p){var v=p.split(' ');keys.forEach(function(k,i){field(k).value=v[i]==='-'?'':v[i];});}
     function get(){return keys.map(function(k){return field(k).value.toLowerCase().replace(/\s+/g,'')||'-';}).join(' ');}
     function paintMedia(s){
-      var stale=s.media==='stale',on=s.media!=='off',other=!on&&s.zap==='up', bad=s.version!=='1.3.2'||!s.params;
+      var stale=s.media==='stale',on=s.media!=='off',other=!on&&s.zap==='up', bad=s.version!=='1.3.3'||!s.params;
       var locked=saving||bad||L.hasViewPermission()===false, blocked=locked||stale||other;
       if(!dirty&&!saving)put(s.params||factory);
       var g=field('filter').value, net=field('ipset').value, loaded=net==='loaded', need=s.needReload&&on;
@@ -383,12 +394,12 @@ return view.extend({
     function render(s){
       if(!s || !s.version)throw Error('offline');
       current=s;paintMedia(s);
-      var on=s.state==='active',busy=!!s.busy,waiting=busy&&!on;
+      var on=s.state==='active',busy=!!(s.busy||s.background),waiting=busy&&!on;
       if(busy && !s.automatic && s.server) input.value=s.server;
       input.disabled=busy||pending;
       tag('online',s.wan?'●  WAN подключён':'Нет сигнала WAN',s.wan?'gh-on':'gh-warn');
       showMode(s);
-      txt('path',on?(s.gt||'Ожидание'):waiting?'…':'Без GT');
+      txt('path',on?(s.phase==='ended'?'Ожидание':gtLabel(s.gt)||'Ожидание'):waiting?'…':'Без GT');
       btn.className=busy?'gh-stop':'';
       btn.disabled=pending||L.hasViewPermission()===false||(!busy&&!s.ready);
       txt('error',messages[s.state]||(!s.ready&&!busy?'Проверь хранилище и файл Tachyon.':''));
@@ -415,9 +426,9 @@ return view.extend({
     }
     btn.addEventListener('click',function(){
        if(pending)return;
-       var closing=!!current.busy, value=input.value.trim().replace(/^connect\s+/i,'');
+       var closing=!!(current.busy||current.background), value=input.value.trim().replace(/^connect\s+/i,'');
        if(!closing&&!auto&&!/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{4,5}$/.test(value)){txt('error',messages.address);return;}
-       if(closing&&!window.confirm('Остановить GT? Текущее подключение к игре может прерваться.')) return;
+       if(closing&&!window.confirm('Остановить GT и отключить его автозапуск? Подключение через GT может прерваться.')) return;
        pending=true;btn.disabled=true;input.disabled=true;
        field('auto').disabled=field('manual').disabled=field('gtStrategy').disabled=true;
        btn.textContent=closing?'Останавливаем…':'Проверяем профиль…';

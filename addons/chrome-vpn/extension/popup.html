@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Hub VPN</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img width="31" height="31" src="icon48.png" alt="">
+    <strong>Game Hub</strong>
+    <span class="tag">CHROME</span>
+  </header>
+  <main>
+    <div class="top">
+      <div>
+        <div class="over">ЭТОТ ПРОФИЛЬ</div>
+        <h1 id="status" aria-live="polite">Проверяем…</h1>
+      </div>
+      <button id="switch" type="button" role="switch" aria-label="VPN для этого профиля" aria-checked="false" disabled><i></i></button>
+    </div>
+    <div class="route">
+      <svg viewBox="0 0 300 60" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="line" d="M47 29H123M177 29H253"/>
+        <g class="dots" fill="currentColor" stroke="none"><circle cx="87" cy="29" r="3"/><circle cx="213" cy="29" r="3"/></g>
+        <g class="end">
+          <rect x="4" y="16" width="32" height="23" rx="4"/><path d="M20 39v5m-8 0h16M4 23h32m-27-3.5h1m3.5 0h1"/>
+          <circle cx="280" cy="29" r="16"/><ellipse cx="280" cy="29" rx="7" ry="16"/>
+          <path d="M265 24h30m-30 10h30"/>
+        </g>
+        <circle class="hub" cx="150" cy="29" r="23"/>
+        <g id="protected">
+          <path d="M150 16l11 4v8q0 9-11 15-11-6-11-15v-8z"/><path d="m145 29 3.5 3.5 6.5-7"/>
+        </g>
+        <g id="normal">
+          <path d="M139 29h21m-7-7 7 7-7 7"/>
+        </g>
+      </svg>
+      <div class="labels"><span>Chrome</span><strong id="route">Маршрут</strong><span>Сайт</span></div>
+    </div>
+    <p id="subtitle"></p>
+    <p id="error" role="alert" hidden></p>
+  </main>
+  <footer>
+    <a target="_blank" rel="noopener noreferrer" href="https://2ip.ru/" title="Открыть 2ip.ru">Проверить IP <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10l8-8M3 2h7v7"/></svg></a>
+    <a target="_blank" rel="noopener noreferrer" href="http://192.168.1.1/cgi-bin/luci/admin/services/gamehub">Открыть Game Hub <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10l8-8M3 2h7v7"/></svg></a>
+  </footer>
+</body>
+</html>

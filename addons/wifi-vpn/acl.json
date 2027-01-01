@@ -1,0 +1,7 @@
+{
+  "luci-app-gamehub-wifi": {
+    "description": "Game Hub: replace the existing Wi-Fi VPN peer",
+    "read": { "ubus": { "gamehubwifi": ["scope", "premium"] } },
+    "write": { "ubus": { "gamehubwifi": ["replace", "undo", "manage"] } }
+  }
+}

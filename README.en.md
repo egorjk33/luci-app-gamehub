@@ -1,8 +1,12 @@
 ![Game Hub · OpenWrt / LuCI](docs/assets/header.svg)
 
-[Русский](README.md) · **English** · [Preview 1.3.2](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2) · [Stable 1.3.1](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
+[Русский](README.md) · **English** · [Preview 1.3.3](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.3) · [Stable 1.3.1](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
 
-**1.3.2 test build.** With automatic rotation on, retry `connect` yourself after a failed connection. Each new recognized flow to the same server advances GT1 → GT2 → GT3 → GT4 → GT1. A flow keeps its profile until 45 seconds of outbound inactivity. Short bursts of replies do not stop rotation. Sustained replies after five seconds give that profile priority for the next attempt. This is a heuristic. Stopping GT clears the history.
+**Preview 1.3.3.** The optional background mode tries the regular WAN path first. Retry in CS2 after a timeout to advance through GT1–GT4. Auto detection with this mode persists across boots. Chrome Bridge 1.2 can select a shared router VPN country via an authenticated Game Hub tab. The combined updater lives in addons/desktop-update in the full repository.
+
+[Combined updater](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-1.3.3-Update.ps1) · [Chrome extension](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-Bridge.zip) · [All downloads](https://github.com/egorjk33/luci-app-gamehub/tree/downloads/v1.3.3)
+
+The combined updater is for an existing 1.3.2 installation with Premium and the router proxy. The optional VPN binaries target mipsel_24kc routers with a configured pzawg interface. Bridge expects 192.168.1.1. Changing the VPN country affects the shared Wi-Fi network and every profile using that router proxy.
 
 **Game Hub** adds a Russian-language dashboard to LuCI for one IPv4 gaming PC. It manages CS2 connections, Zapret2 profiles and component updates on the router. You can close PowerShell and the browser after setup.
 
@@ -16,14 +20,14 @@ The installer needs at least 60,000 KiB of available RAM, 39,000 KiB in `/tmp` a
 
 The PS1 downloads Zapret2 and proprietary Tachyon Core from their respective maintainers. **Review the [Tachyon Core license](https://github.com/Dushnilin/tachyon-core/blob/v0.7.7/LICENSE) before installation.** The release does not bundle either executable. The license for Game Hub does not cover the separate programs.
 
-## Install 1.3.2
+## Install 1.3.3
 
-[Windows installer](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/OpenWrt-GameHub-1.3.2-Portable.ps1) · [Full ZIP with source](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/GameHub-1.3.2-Portable.zip) · [SHA-256 checksums](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/SHA256SUMS)
+[Windows installer](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/OpenWrt-GameHub-1.3.3-Portable.ps1) · [Full ZIP with source](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-1.3.3-Portable.zip) · [SHA-256 checksums](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/SHA256SUMS)
 
-Copy the PS1 from the ZIP’s `GameHub/dist` directory to Downloads, or build it with `python3 build.py`. Verify the SHA256SUMS supplied with this build. To upgrade an unmodified 1.3.1 Portable or supported personal USB edition, stop GT and use `-Action Upgrade` with the installation command below. Use `-Action Rollback` to restore 1.3.1. Zapret can stay running during either operation.
+Copy the PS1 from the ZIP’s `GameHub/dist` directory to Downloads, or build it with `python3 build.py`. Verify the SHA256SUMS supplied with this build. To upgrade an unmodified 1.3.1 or 1.3.2 Portable or supported personal USB edition, stop GT and use `-Action Upgrade` with the installation command below. Use `-Action Rollback` to restore your previous version. Zapret can stay running during either operation.
 
 ```powershell
-$file = "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.2-Portable.ps1"
+$file = "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.3-Portable.ps1"
 Get-FileHash $file -Algorithm SHA256
 ```
 
@@ -34,7 +38,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router 192.168.1.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router 192.168.1.1
 ```
 
-After `HUB-OK-install`, open **LuCI → Services → Game Hub**. Reserve the gaming PC's IPv4 address in DHCP. GT and Zapret start disabled and stay off after a reboot until you enable them.
+After `HUB-OK-install`, open **LuCI → Services → Game Hub**. Reserve the gaming PC's IPv4 address in DHCP. A fresh installation starts with GT and Zapret off. The direct-first mode with automatic server selection persists across reboots when enabled.
 
 | Option | Use |
 | --- | --- |

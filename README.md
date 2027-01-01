@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1"><img alt="Portable 1.3.1" src="https://img.shields.io/badge/Portable-1.3.1-167d68?style=flat-square"></a>
-  <a href="https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2"><img alt="Preview 1.3.2" src="https://img.shields.io/badge/Preview-1.3.2-855bcb?style=flat-square"></a>
+  <a href="https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.3"><img alt="Preview 1.3.3" src="https://img.shields.io/badge/Preview-1.3.3-855bcb?style=flat-square"></a>
   <img alt="OpenWrt 24.10 / 25.12" src="https://img.shields.io/badge/OpenWrt-24.10%20%7C%2025.12-23689c?style=flat-square">
   <img alt="Windows PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-345785?style=flat-square">
   <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/Game%20Hub-GPLv3-56637b?style=flat-square"></a>
@@ -14,16 +14,29 @@
   <a href="docs/troubleshooting.md">Диагностика</a> · <a href="CHANGELOG.md">История версий</a>
 </p>
 
-**Game Hub** добавляет в LuCI одну страницу для управления подключением игрового ПК. Включи авторотацию перед входом в CS2, выбери профиль Запрета или посмотри, чем занят канал WAN. После настройки можно закрыть вкладку и PowerShell. Службы продолжат работать на роутере.
+**Game Hub** объединяет настройки игрового подключения, Запрета и VPN в LuCI. В [версии 1.3.3](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.3) можно оставить GT работать в фоне. Роутер пробует прямое подключение и меняет профиль после сбоя, когда ты повторяешь команду в CS2.
 
-### Скачать Game Hub
+## Скачать 1.3.3 · предварительный выпуск
 
-| Версия | Профили для CS2 | Файлы |
+| Для чего | Файл | Инструкция |
 | --- | --- | --- |
-| [1.3.2 · предварительная](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2) | Авторотация и ручной выбор GT1–GT4 | [Установщик PS1](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/OpenWrt-GameHub-1.3.2-Portable.ps1) · [ZIP с исходниками](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/GameHub-1.3.2-Portable.zip) · [SHA-256](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/SHA256SUMS) |
-| [1.3.1 · стабильная](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1) | GT1 | [Установщик PS1](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) · [Все файлы](https://github.com/egorjk33/luci-app-gamehub/tree/downloads/v1.3.1) |
+| Новая установка OpenWrt или обновление только панели | [Portable 1.3.3](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/OpenWrt-GameHub-1.3.3-Portable.ps1) | [Установка и откат](docs/install.md) |
+| Обновление Game Hub 1.3.2 вместе с Chrome Bridge | [GameHub Update](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-1.3.3-Update.ps1) | [Обновление с автозапуском GT](addons/desktop-update/README.md) |
+| Управление выделенной сетью через LuCI | [Amnezia Premium 1.2](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-Premium-1.2.ps1) | [Требования к сети](addons/wifi-vpn/README.md) |
+| Установка прокси на роутер и расширения в Chrome | [Chrome Bridge 1.2](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-Bridge.ps1) | [Подключение профилей](addons/chrome-premium/README.md) |
+| Только расширение для Chrome | [Распаковать ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-Bridge.zip) | [Настройка и выбор страны](addons/chrome-premium/README.md) |
+| Все исходники, инструкции, тесты и установщик Portable | [Скачать ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-1.3.3-Portable.zip) | [Сборка](docs/development.md) |
 
-В 1.3.2 ты повторяешь `connect` в игре, а роутер подбирает профиль для каждого нового потока. [Как работает ротация](docs/guide.md) · [Обновление с 1.3.1 и откат](docs/install.md#обновление-с-131-и-откат)
+[Контрольные суммы](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/SHA256SUMS) · [Все файлы](https://github.com/egorjk33/luci-app-gamehub/tree/downloads/v1.3.3) · [Предыдущая версия 1.3.2](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.2) · [Стабильная 1.3.1](https://github.com/egorjk33/luci-app-gamehub/releases/tag/v1.3.1)
+
+**Совместимость.** Базовый Portable работает отдельно. VPN-дополнения для роутера собраны под `mipsel_24kc` и требуют уже настроенных `pzawg` и `br-pzvpn`. Chrome Bridge в режиме роутера рассчитан на `192.168.1.1`. Смена страны действует на общую сеть с VPN и все профили через роутер. Включение прокси в каждом профиле независимое.
+
+[Как работает фоновый режим](docs/guide.md) · [Что изменилось](CHANGELOG.md)
+
+<p align="center">
+  <img src="docs/assets/gt-retry.png" width="56%" alt="GT1 без ответа, при следующей попытке будет выбран GT2">
+  <img src="docs/assets/chrome-geo.png" width="35%" alt="Переключение страны через Chrome Bridge">
+</p>
 
 [![Панель Game Hub с автоматическим определением сервера, графиком WAN и выбором стратегии](docs/assets/dashboard.png)](docs/assets/overview.png)
 
@@ -39,7 +52,7 @@
 | **Мониторинг** | Приём и отдача WAN за последнюю минуту по всей сети, интерфейсы, время работы, свободная память и место на диске. |
 | **Обновления** | Проверка по расписанию, ручная установка и возврат к исходным версиям компонентов. |
 
-## Первая установка 1.3.2
+## Первая установка 1.3.3
 
 Нужны официальный **OpenWrt 24.10.x или 25.12.x**, firewall4, SSH-доступ root из домашней сети и Windows с PowerShell 5.1+ и OpenSSH. Роутер должен иметь доступ к GitHub и репозиториям своей прошивки. Флешка необязательна.
 
@@ -50,14 +63,19 @@
 2. Выполни команду в PowerShell. Если адрес роутера другой, замени `192.168.1.1`. Для предварительной проверки добавь в конец `-Action Check`.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.2-Portable.ps1" -Router 192.168.1.1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.3-Portable.ps1" -Router 192.168.1.1
 ```
 
-3. Дождись `HUB-OK-install`. Открой **LuCI → Службы → Game Hub** и проверь адрес игрового ПК. Для первого теста выбери «Авто», включи авторотацию и затем подключись к серверу.
+3. Дождись `HUB-OK-install`. Открой **LuCI → Службы → Game Hub** и проверь адрес игрового ПК. Выбери «Авто → Сначала напрямую → Включить фоновый режим». При обрыве дождись окончания попытки и повтори команду подключения в игре.
 
-По умолчанию роутер определяет ПК по SSH-соединению. Закрепи его IPv4 в DHCP. При установке и после каждой перезагрузки GT и Запрет выключены. Выбранные настройки сохраняются.
+По умолчанию роутер определяет ПК по SSH-соединению. Закрепи его IPv4 в DHCP. После чистой установки GT и Запрет выключены. При перезагрузке автоматически возобновляется только включённый фоновый режим с автоопределением сервера.
 
 ## Где проверено
+
+Для 1.3.3 в виртуальном OpenWrt проверены обновление с 1.3.2, откат, запуск службы, прямой обмен и весь цикл GT на моделируемом UDP-трафике. Смена страны проверена в Chromium с имитацией LuCI. Реальное подключение к игровым серверам и смена страны по действующей подписке зависят от сети и провайдера.
+
+Ранее для Portable проводились следующие проверки.
+
 
 | Среда | Что проверили |
 | --- | --- |

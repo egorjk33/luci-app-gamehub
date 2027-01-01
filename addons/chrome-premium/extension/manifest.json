@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Game Hub · VPN для Chrome",
+  "short_name": "Game Hub VPN",
+  "description": "Переключатель для этого профиля Chrome. Использует домашний OpenWrt или локальный прокси Amnezia Premium.",
+  "version": "1.2.0",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "proxy",
+    "privacy",
+    "storage",
+    "alarms",
+    "scripting"
+  ],
+  "incognito": "not_allowed",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Game Hub · VPN для Chrome",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://192.168.1.1/*",
+    "http://192.168.1.1/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:49490"
+  }
+}

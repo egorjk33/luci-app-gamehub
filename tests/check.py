@@ -19,7 +19,7 @@ class PortableTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         sp.run([sys.executable, ROOT / 'build.py'], check=True)
-        cls.script = (ROOT / 'dist/OpenWrt-GameHub-1.3.2-Portable.ps1').read_text('ascii')
+        cls.script = (ROOT / 'dist/OpenWrt-GameHub-1.3.3-Portable.ps1').read_text('ascii')
         cls.body = cls.script.split("$body=@'\n", 1)[1].split("\n'@", 1)[0]
 
     def test_syntax(self):
@@ -92,11 +92,30 @@ class PortableTests(unittest.TestCase):
         self.assertIn('ip daddr != 11.22.33.2 return',manual)
         self.assertIn('udp dport != 27039 return',manual)
 
+    def test_direct_first(self):
+        _, rules = self.render_gt('smart')
+        direct = rules.split('chain send0 {')[1].split('chain select0 {')[0]
+        self.assertNotIn('tproxy',direct)
+        self.assertNotIn('meta mark set',direct)
+        self.assertIn('update @pin0',direct)
+        self.assertIn('type filter hook forward',rules)
+        self.assertIn('iifname "wan" oifname "br-lan" ip daddr 10.10.0.5',rules)
+        self.assertIn('set grace { typeof ip daddr . udp dport; flags dynamic,timeout; timeout 3s',rules)
+        choose = rules.split('chain choose {')[1].split('chain watch {')[0]
+        self.assertIn('@healthy goto select0',choose)
+        self.assertTrue(choose.strip().endswith('goto select0\n}'))
+        for n in range(5):
+            self.assertIn(f'@cur{n} ip daddr . udp dport @grace goto select{n}',choose)
+            self.assertIn(f'@cur{n} goto select{(n+1)%5}',choose)
+        _,manual=self.render_gt('smart','11.22.33.2:27039')
+        self.assertIn('udp dport != 27039 return',manual)
+        self.assertIn('!= @talking goto choose',manual)
+
     def test_maintenance(self):
         self.assertIn("'Upgrade','Rollback'",self.script)
         self.assertNotIn('@UPGRADE@',self.body)
         self.assertIn('sha256sum -c "$patch/old.sha"',self.body)
-        self.assertIn('gt_api 1.3.2',self.body)
+        self.assertIn('gt_api 1.3.3',self.body)
         self.assertIn('gt_api 1.3.1',self.body)
 
     def test_targets(self):

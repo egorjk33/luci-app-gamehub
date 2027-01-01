@@ -23,11 +23,11 @@ body=(src/'install.sh').read_text().replace('@UPGRADE@',(src/'upgrade.sh').read_
 ps=(src/'installer.ps1').read_text().replace('@SHELL@',body.rstrip())
 # The stand-alone release includes license notices and a link to corresponding source.
 notices = [
-    "Game Hub 1.3.2 Portable | Copyright (C) 2026 egorjk33",
+    "Game Hub 1.3.3 Portable | Copyright (C) 2026 egorjk33",
     "SPDX-License-Identifier: GPL-3.0-only",
     "This program comes with ABSOLUTELY NO WARRANTY.",
     "Corresponding source and build scripts:",
-    "GameHub-1.3.2-Portable.zip (accompanying source archive)",
+    "GameHub-1.3.3-Portable.zip (accompanying source archive)",
     "Third-party downloads are separately licensed. Review before installing:",
     "https://github.com/Dushnilin/tachyon-core/blob/v0.7.7/LICENSE",
     "See THIRD_PARTY.md in the source archive.",
@@ -39,7 +39,7 @@ license_text = '\n'.join(notices)
 assert '#>' not in license_text
 ps = '<#\n' + license_text + '#>\n' + ps
 assert ps.count("\n'@")==1 and ps.isascii()
-out=src.parent/'dist/OpenWrt-GameHub-1.3.2-Portable.ps1'
+out=src.parent/'dist/OpenWrt-GameHub-1.3.3-Portable.ps1'
 out.parent.mkdir(exist_ok=True)
 out.write_bytes(ps.replace('\n','\r\n').encode('ascii'))
 print(out.name,sha(out.read_bytes()))

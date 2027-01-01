@@ -229,7 +229,7 @@ install_hub(){
     "$tool" check >"$stage/test" 2>&1 || { tail -10 "$stage/test"; fail 'Zapret2 compatibility check failed.'; }
     (cd "$stage"; /usr/libexec/gamehub selftest) || fail 'Tachyon or TProxy compatibility check failed.'
     say 'Zapret2, Tachyon, nftables and routing checks passed.'
-    echo 'GameHub-Portable-1.3.2' >"$db/portable"
+    echo 'GameHub-Portable-1.3.3' >"$db/portable"
     reload || fail 'Cannot reload rpcd.'
     n=0
     until ubus -S call gamehub status 2>/dev/null |grep -Fq '"ready":true'; do
@@ -243,17 +243,17 @@ install_hub(){
 }
 existing(){
     local current ch cl cw cz ct cs q
-    [ -f "$db/portable" ] && [ "$(cat "$db/portable")" = GameHub-Portable-1.3.2 ] || fail 'Existing or different Game Hub installation. Left intact.'
+    [ -f "$db/portable" ] && [ "$(cat "$db/portable")" = GameHub-Portable-1.3.3 ] || fail 'Existing or different Game Hub installation. Left intact.'
     [ -f "$db/manifest" ] && (cd /; sha256sum -c "$db/manifest" >/dev/null) || fail 'Files were modified. Automatic changes stopped.'
     read -r ch cl cw cz ct cs <"$db/device"
-    say "Portable 1.3.2 present: PC $ch, LAN $cl, WAN $cw, $ct, $cs."
+    say "Portable 1.3.3 present: PC $ch, LAN $cl, WAN $cw, $ct, $cs."
     case "$action" in
        check|install)
          "$tool" check >"$stage/test" 2>&1 || fail 'Existing installation needs attention.'
          ubus -S call gamehub status || fail 'Game Hub API unavailable.'
          say 'Kept current settings. Use -Action Rebind to change the PC or interfaces.'; return 0;;
     esac
-    [ ! -d /var/run/gamehub/session ] && [ ! -d /var/run/gh131-update ] && [ ! -d /var/run/gamehub-media/lock ] && [ "$("$tool" status)" = off ] || fail 'Stop GT and Zapret, then wait for updates to finish.'
+    [ ! -e /etc/rc.d/S97gamehub-gt ] && [ ! -d /var/run/gamehub/session ] && [ ! -d /var/run/gh131-update ] && [ ! -d /var/run/gamehub-media/lock ] && [ "$("$tool" status)" = off ] || fail 'Stop GT and Zapret, then wait for updates to finish.'
     if [ "$action" = rebind ]; then
        interfaces
        echo "$pc $lan $wan $cz $ct $cs" >"$db/next-device"

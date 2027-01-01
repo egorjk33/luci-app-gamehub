@@ -1,6 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys
+import os
 import shutil
 root = Path(__file__).resolve().parents[1]
 screenshots = '--screenshots' in sys.argv
@@ -14,7 +15,7 @@ with sync_playwright() as ctx:
  page.set_content("""<!doctype html><html lang="ru"><meta charset="utf-8"><style>body{margin:0;padding:24px 26px;background:#101b2c}</style><main></main></html>""")
  page.evaluate("""() => {
  window.L={hasViewPermission:()=>true};window.E=(name,attr)=>Object.assign(document.createElement(name),attr);
- window.state={version:'1.3.2',client:'10.44.22.116',lanName:'br-home',wanName:'uplink',arch:'x86_64',store:'internal',cached:true,params:'bolvan off none 1024-65535 1024-65535 - - -',flow:'2.0.0',zapver:'1.0.9',tach:'0.7.7',count:26485,schedule:'auto',report:'',media:'both',rx:0,tx:0,state:'off',server:'',memory:146000,lan:1000,wan:true,awg:true,up:863,ready:true,volume:true,free:30990296832,total:31036538880,zap:'up'};
+ window.state={version:'1.3.3',client:'10.44.22.116',lanName:'br-home',wanName:'uplink',arch:'x86_64',store:'internal',cached:true,params:'bolvan off none 1024-65535 1024-65535 - - -',flow:'2.0.0',zapver:'1.0.9',tach:'0.7.7',count:26485,schedule:'auto',report:'',media:'both',rx:0,tx:0,state:'off',server:'',memory:146000,lan:1000,wan:true,awg:true,up:863,ready:true,volume:true,free:30990296832,total:31036538880,zap:'up'};
  window.rpc={declare:(p)=>async (ip,d,y)=>{if(p.method=='status')return state;
  if(p.method=='media'){if(ip==='configure')state.params=d;else if(ip==='on'||ip==='off'){state.media=ip==='on'?'both':'off';state.zap=ip==='on'?'up':'down';}else state.schedule=ip;}else if(p.method=='start'){state.strategy=d;state.automatic=ip==='auto';state.server=state.automatic?'':ip;state.busy=true;state.state='active';}else if(p.method=='stop'){state.busy=false;state.state='off';}
  return {result:'ok'}}};window.view={extend:x=>x};window.poll={add:fn=>window.refresh=fn};window.ui={addNotification:()=>{}};
@@ -29,9 +30,29 @@ with sync_playwright() as ctx:
  page.set_default_timeout(3000)
  assert f('strategy').locator('option').count()==25
  assert page.locator('button[role=switch]').count()==1
- assert f('gtStrategy').input_value()=='rotate'
- assert f('gtStrategy').locator('option').count()==5
+ assert f('gtStrategy').input_value()=='smart'
+ assert f('gtStrategy').locator('option').count()==6
  page.evaluate('window.confirm=()=>true')
+ f('toggle').click()
+ page.wait_for_function("state.busy && !document.querySelector('[data-id=toggle]').disabled")
+ assert page.evaluate("state.strategy==='smart' && state.automatic")
+ page.evaluate("""async()=>{Object.assign(state,{background:true,gt:'Direct',phase:'steady',server:'203.0.113.42:27039',nextGT:'Direct',
+ history:[{server:'203.0.113.42:27039',gt:'Direct',state:'steady'}]});await refresh()}""")
+ assert f('path').text_content()=='Напрямую'
+ assert f('gtNext').text_content()==''
+ assert 'Автостарт' in f('state').text_content()
+ if os.environ.get('SNAPS'):
+  page.locator('.gh-panel').first.screenshot(path=os.path.join(os.environ['SNAPS'],'direct.png'))
+ page.evaluate("""async()=>{Object.assign(state,{phase:'timeout',nextGT:'GT1'});await refresh()}""")
+ assert 'GT1' in f('gtNext').text_content()
+ page.evaluate("""async()=>{Object.assign(state,{gt:'GT1',nextGT:'GT2',
+ history:[{server:'203.0.113.42:27039',gt:'GT1',state:'brief'},{server:'203.0.113.42:27039',gt:'Direct',state:'past'}]});await refresh()}""")
+ assert 'GT2' in f('gtNext').text_content()
+ if os.environ.get('SNAPS'):
+  page.locator('.gh-panel').first.screenshot(path=os.path.join(os.environ['SNAPS'],'retry.png'))
+ page.evaluate('state.background=false')
+ f('toggle').click()
+ page.wait_for_function("!state.busy && !document.querySelector('[data-id=gtStrategy]').disabled")
  for mode in ['GT3','rotate']:
   f('gtStrategy').select_option(mode)
   f('toggle').click()

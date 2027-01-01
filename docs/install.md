@@ -2,7 +2,9 @@
 
 [Главная](../README.md) · [Настройки](guide.md) · [Диагностика](troubleshooting.md)
 
-Portable 1.3.2 устанавливается одним файлом из Windows. Соединение с роутером проходит по локальной сети. Все компоненты после установки работают на OpenWrt. Исходники и Python на игровом ПК не нужны.
+Если у тебя уже установлен Game Hub 1.3.2 с Premium и Chrome Bridge, можно использовать [совместное обновление](../addons/desktop-update/README.md). Оно включает фоновый режим. Для установки базовой панели без расширения используй Portable.
+
+Portable 1.3.3 устанавливается одним файлом из Windows. Соединение с роутером проходит по локальной сети. Все компоненты после установки работают на OpenWrt. Исходники и Python на игровом ПК не нужны.
 
 ## Требования
 
@@ -21,8 +23,8 @@ Portable 1.3.2 устанавливается одним файлом из Windo
 
 1. В LuCI открой **Система → Резервное копирование / Обновление прошивки**. Сохрани архив настроек локально. Он может содержать пароли и ключи.
 2. Закрепи IPv4 игрового ПК за его MAC-адресом в настройках DHCP. Изменение адреса без переназначения профиля может направить правила на другое устройство.
-3. Сохрани [установщик 1.3.2](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/OpenWrt-GameHub-1.3.2-Portable.ps1) и [SHA256SUMS](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/SHA256SUMS) в «Загрузки». Скрипт также лежит в папке `GameHub/dist` [полного архива ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/GameHub-1.3.2-Portable.zip). Ознакомься с [лицензиями внешних компонентов](../THIRD_PARTY.md).
-4. Для обновления имеющейся установки выбери режим Upgrade ниже. Установщик поддерживает исходные версии Portable 1.3.1 и персональную USB 1.3.1 с известными контрольными суммами.
+3. Сохрани [установщик 1.3.3](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/OpenWrt-GameHub-1.3.3-Portable.ps1) и [SHA256SUMS](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/SHA256SUMS) в «Загрузки». Скрипт также лежит в папке `GameHub/dist` [полного архива ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-1.3.3-Portable.zip). Ознакомься с [лицензиями внешних компонентов](../THIRD_PARTY.md).
+4. Для обновления имеющейся установки выбери режим Upgrade ниже. Поддерживаются исходные Portable и USB 1.3.1, а также 1.3.2 с панелью Premium или без неё.
 
 ## Проверка файла
 
@@ -30,7 +32,7 @@ Portable 1.3.2 устанавливается одним файлом из Windo
 
 ```powershell
 $router = '192.168.1.1'
-$file = "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.2-Portable.ps1"
+$file = "$env:USERPROFILE\Downloads\OpenWrt-GameHub-1.3.3-Portable.ps1"
 Get-FileHash -LiteralPath $file -Algorithm SHA256
 ```
 
@@ -46,7 +48,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router $router -A
 
 Проверка плана не гарантирует, что репозитории доступны и драйверы загрузятся. Окончательный выбор хранилища в режиме auto делается после установки пакетов.
 
-## Обновление с 1.3.1 и откат
+## Обновление и откат
 
 Заверши подключение и останови GT. Запрет может продолжать работать. Дождись завершения фоновой проверки обновлений. Выполни после проверки файла в том же окне PowerShell.
 
@@ -56,7 +58,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router $router -A
 
 Дождись `HUB-OK-upgrade`, обнови страницу LuCI через Ctrl+F5 и [включи авторотацию](guide.md). При несовпадении версии или контрольных сумм установка остановится. Режим Upgrade требует установленный Game Hub. Параметры старой версии, хранилище, расписание и компоненты Запрета сохраняются. Персональная версия остаётся привязана к своей флешке и ПК. Rebind и Remove доступны в Portable.
 
-Установщик сохраняет копии заменяемых файлов в `/etc/gamehub131/gt132/old` и восстанавливает их при ошибке проверки API. Для ручного отката снова останови GT и выполни команду ниже. Откат вернёт прежний код 1.3.1 и сохранит текущие настройки. После `HUB-OK-rollback` обнови LuCI через Ctrl+F5.
+При переходе с 1.3.2 резервная копия лежит в /etc/gamehub131/gt133/base. Установщик сохраняет панель Wi-Fi. Отключи фоновый режим перед откатом.
+
+При переходе с 1.3.1 установщик сохраняет копии заменяемых файлов в `/etc/gamehub131/gt132/old` и восстанавливает их при ошибке проверки API. Для ручного отката снова останови GT и выполни команду ниже. Откат вернёт прежний код 1.3.1 и сохранит текущие настройки. После `HUB-OK-rollback` обнови LuCI через Ctrl+F5.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router $router -Action Rollback
@@ -109,7 +113,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router $router -C
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -Router $router -Action Rebind -ClientIP 192.168.1.50
 ```
 
-Rebind заново определяет LAN и WAN. Повторный Install на исправной Portable 1.3.2 проверяет текущую установку и сохраняет её параметры. Для смены хранилища потребуется удаление и повторная установка.
+Rebind заново определяет LAN и WAN. Повторный Install на исправной Portable 1.3.3 проверяет текущую установку и сохраняет её параметры. Для смены хранилища потребуется удаление и повторная установка.
 
 ## Удаление
 

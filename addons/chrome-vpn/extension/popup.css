@@ -1,0 +1,36 @@
+:root{color-scheme:dark;font:13px/1.45 "Segoe UI",system-ui,sans-serif;background:#101c2c;color:#f3f8ff;--action:#95abc4}
+*{box-sizing:border-box}
+body{margin:0;width:354px;padding:17px}
+body.on{--action:#57e7c7}
+header,.top,footer,.labels{display:flex;align-items:center;justify-content:space-between}
+header{gap:9px;padding:0 2px 15px}
+header strong{flex:1;font-size:17px;font-weight:700;letter-spacing:-.4px}
+.tag,.over{font-size:10px;font-weight:700;letter-spacing:1.35px;color:#a6bad2}
+.tag{background:#1b2c40;border-radius:6px;padding:5px 8px;letter-spacing:1px}
+main{border:1px solid #334b64;background:#1a2c40;border-radius:16px;padding:17px 16px 14px}
+.on main{border-color:#315c62}
+h1{font-size:21px;line-height:1.25;font-weight:650;letter-spacing:-.5px;margin:4px 0 0}
+#switch{width:53px;height:30px;border:0;border-radius:25px;padding:4px;background:#546981;cursor:pointer;transition:background .16s}
+#switch i{display:block;width:22px;height:22px;border-radius:50%;background:#fafcff;box-shadow:0 1px 5px #0e1c2b50;transition:transform .16s}
+.on #switch{background:#29d6b1}
+.on #switch i{transform:translateX(23px);background:#102c32}
+#switch:disabled{opacity:.55;cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid #62eed3;outline-offset:3px}
+.route{margin:19px 0 16px}
+.route svg{display:block;width:100%;height:auto;color:var(--action)}
+.line{stroke-dasharray:3 6;opacity:.7}
+.end{color:#c7d7eb}
+.hub{fill:#122135}
+.on .hub{fill:#103b41}
+#protected,.on #normal{display:none}
+.on #protected{display:inline}
+.labels{display:grid;grid-template-columns:1fr 2fr 1fr;color:#afc2d8;font-size:12px}
+.labels strong{color:var(--action);text-align:center;font-weight:600}
+.labels span:last-child{text-align:right}
+p{margin:0;font-size:12px;line-height:1.5;color:#bacce0}
+#subtitle{border-top:1px solid #344b62;padding-top:12px}
+#error{color:#ffcb98;margin-top:8px}
+footer{padding:14px 2px 0}
+a{text-decoration:none;color:#61eacc;font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+a:hover{color:white}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

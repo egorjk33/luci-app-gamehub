@@ -1,5 +1,5 @@
 #!/bin/sh
-# Game Hub 1.3.2. Automatic mode uses a loopback UDP listener only.
+# Game Hub 1.3.3. Automatic mode uses a loopback UDP listener only.
 set -eu
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
@@ -44,49 +44,93 @@ write_config() {
 # The key is remote IP, remote port, local port. A retransmission on the
 # same socket must not create another attempt or change the current profile.
 emit_rules(){
-    local dst key back source n m successor
+    local dst key back source n m successor modes smart hello
     dst='ip daddr . udp dport'
     key="$dst . udp sport"
     source='ip saddr . udp sport'
     back="$source . udp dport"
+    modes='1 2 3 4'
+    smart=0
+    if [ "$choice" = smart ]; then smart=1; modes="0 $modes"; fi
     echo 'create table ip gh_gt1'
     echo 'table ip gh_gt1 {'
-    for n in 1 2 3 4; do
+    for n in $modes; do
         echo "set pin$n { typeof $key; flags dynamic,timeout; timeout 45s; size 64; }"
         echo "set log$n { typeof $key; flags dynamic,timeout; timeout 15m; size 64; }"
-        echo "set next$n { typeof $dst; flags dynamic,timeout; timeout 15m; size 64; }"
-        echo "set win$n { typeof $dst; flags dynamic,timeout; timeout 6h; size 64; }"
+        if [ "$smart" = 1 ]; then
+            echo "set cur$n { typeof $dst; flags dynamic,timeout; timeout 3m; size 128; }"
+        else
+            echo "set next$n { typeof $dst; flags dynamic,timeout; timeout 15m; size 64; }"
+            echo "set win$n { typeof $dst; flags dynamic,timeout; timeout 6h; size 64; }"
+        fi
     done
+    if [ "$smart" = 1 ]; then
+        # One short-lived retry window per IP:port. Only a new hello can
+        # change strategy. Sending retries never extends the reply deadline.
+        echo "set grace { typeof $dst; flags dynamic,timeout; timeout 3s; size 128; }"
+        echo "set healthy { typeof $dst; flags dynamic,timeout; timeout 3m; size 128; }"
+        echo "set talking { typeof $key; flags dynamic,timeout; timeout 3s; size 128; }"
+    fi
     echo "set warming { typeof $key; flags dynamic,timeout; timeout 5s; size 128; }"
     echo "set answered { typeof $key; flags dynamic,timeout; timeout 45s; size 128; }"
     echo "set recent { typeof $key; flags dynamic,timeout; timeout 2s; size 128; }"
     echo "set steady { typeof $key; flags dynamic,timeout; timeout 45s; size 128; }"
-    for n in 1 2 3 4; do
+    for n in $modes; do
         successor=$((n % 4 + 1))
         echo "chain send$n {"
-        echo "update @pin$n { $key } counter tproxy to 127.0.0.1:$((42723+n)) meta mark set 0x474831 accept"
+        if [ "$smart" = 1 ]; then
+            echo "update @talking { $key }"
+            # After a stable game an ordinary disconnect resets to direct.
+            # Continuing to send into a silent link is evidence of a stall.
+            echo "$dst @cur$n $dst @healthy $dst != @grace delete @healthy { $dst }"
+        fi
+        if [ "$n" = 0 ]; then
+            echo "update @pin0 { $key } counter return"
+        else
+            echo "update @pin$n { $key } counter tproxy to 127.0.0.1:$((42723+n)) meta mark set 0x474831 accept"
+        fi
         echo '}'
         echo "chain select$n {"
-        # Clear only this flow and this endpoint. Never rotate on a timer.
-        for m in 1 2 3 4; do
+        for m in $modes; do
             echo "delete @pin$m { $key }"
-            echo "delete @next$m { $dst }"
-            echo "delete @win$m { $dst }"
+            if [ "$smart" = 1 ]; then
+                echo "delete @cur$m { $dst }"
+                echo "delete @log$m { $key }"
+            else
+                echo "delete @next$m { $dst }"
+                echo "delete @win$m { $dst }"
+            fi
         done
         for m in warming answered recent steady; do echo "delete @$m { $key }"; done
         echo "update @log$n { $key }"
-        echo "update @next$successor { $dst }"
+        if [ "$smart" = 1 ]; then
+            echo "delete @healthy { $dst }"
+            echo "update @cur$n { $dst } update @grace { $dst }"
+        else
+            echo "update @next$successor { $dst }"
+        fi
         echo "goto send$n"
         echo '}'
         echo "chain won$n {"
         echo "update @steady { $back } update @recent { $back }"
-        for m in 1 2 3 4; do echo "delete @win$m { $source }"; done
-        echo "update @win$n { $source }"
+        if [ "$smart" = 1 ]; then
+            echo "$source @cur$n update @healthy { $source }"
+        else
+            for m in 1 2 3 4; do echo "delete @win$m { $source }"; done
+            echo "update @win$n { $source }"
+        fi
         echo 'return'
         echo '}'
     done
     echo 'chain choose {'
-    if [ "$choice" = rotate ]; then
+    if [ "$smart" = 1 ]; then
+        echo "$dst @healthy goto select0"
+        for n in $modes; do
+            echo "$dst @cur$n $dst @grace goto select$n"
+            echo "$dst @cur$n goto select$(((n+1)%5))"
+        done
+        echo 'goto select0'
+    elif [ "$choice" = rotate ]; then
         for n in 1 2 3 4; do echo "$dst @win$n goto select$n"; done
         for n in 1 2 3 4; do echo "$dst @next$n goto select$n"; done
         echo 'goto select1'
@@ -107,18 +151,40 @@ NFT
         echo "ip daddr != ${endpoint%:*} return"
         echo "udp dport != ${endpoint##*:} return"
     fi
-    for n in 1 2 3 4; do echo "$key @pin$n goto send$n"; done
-    echo "udp dport 1024-65535 udp length 520 @th,64,8 0x20 @th,72,8 5-255 @th,80,8 0x00 fib daddr oifname \"$wan\" goto choose"
-    if [ "$endpoint" != auto ] && [ "$choice" != rotate ]; then echo "fib daddr oifname \"$wan\" goto choose"; fi
+    hello="udp dport 1024-65535 udp length 520 @th,64,8 0x20 @th,72,8 5-255 @th,80,8 0x00 fib daddr oifname \"$wan\""
+    if [ "$smart" = 1 ]; then
+        # A fresh hello after silence can reuse a source port. Retransmissions
+        # on a still-talking socket stay on their original path.
+        echo "$hello $key != @talking goto choose"
+    fi
+    for n in $modes; do echo "$key @pin$n goto send$n"; done
+    echo "$hello goto choose"
+    if [ "$endpoint" != auto ] && [ "$choice" != rotate ] && [ "$smart" = 0 ]; then echo "fib daddr oifname \"$wan\" goto choose"; fi
     echo '}'
-    # Replies emitted by the local transparent proxy for the selected PC.
-    # An initial burst alone does not count as a stable connection.
+    # Direct replies pass through forward, after reverse NAT. Locally
+    # proxied replies pass through output instead. Only observe known flows.
+    if [ "$smart" = 1 ]; then
+        echo 'chain inbound {'
+        echo 'type filter hook forward priority filter + 5; policy accept;'
+        echo "iifname \"$wan\" oifname \"$lan\" ip daddr $pc meta l4proto udp $back @pin0 goto replies"
+        echo '}'
+    fi
     echo 'chain answer {'
     echo 'type filter hook output priority mangle; policy accept;'
     echo "ip daddr != $pc return"
     echo 'meta l4proto != udp return'
-    echo "$back @steady update @steady { $back } update @recent { $back } return"
-    for n in 1 2 3 4; do
+    if [ "$smart" = 1 ]; then
+        echo 'goto replies'
+        echo '}'
+        echo 'chain replies {'
+        for n in $modes; do
+            echo "$back @pin$n $source @cur$n update @grace { $source } update @cur$n { $source } update @talking { $back }"
+            echo "$back @pin$n $back @steady goto won$n"
+        done
+    else
+        echo "$back @steady update @steady { $back } update @recent { $back } return"
+    fi
+    for n in $modes; do
         echo "$back @pin$n $back @answered $back != @warming $back @recent goto won$n"
         echo "$back @pin$n $back != @answered add @warming { $back }"
         echo "$back @pin$n update @answered { $back } update @recent { $back } return"
@@ -153,12 +219,49 @@ state() {
 error() { echo "$1"; exit 0; }
 [ ! -L "$run" ] || exit 1
 mkdir -p "$run"
+# The enable link doubles as the persistent opt-in. It is created only
+# for Smart + Auto. Keep the USB check in the worker for late mounts.
+svc=/etc/init.d/gamehub-gt
+link=/etc/rc.d/S97gamehub-gt
+armed(){ [ "$(readlink "$link" 2>/dev/null)" = ../init.d/gamehub-gt ]; }
+service_file(){
+    cat <<'SERVICE'
+#!/bin/sh /etc/rc.common
+# Game Hub GT background service
+START=97
+start() {
+    rm -f /var/run/gamehub/paused
+    start-stop-daemon -S -b -x /usr/libexec/gamehub -- monitor
+}
+stop() {
+    /usr/libexec/gamehub pause >/dev/null
+}
+SERVICE
+}
+arm(){
+    if [ -e "$svc" ] || [ -L "$svc" ]; then
+        [ ! -L "$svc" ] && service_file | cmp -s - "$svc" || return 1
+    else
+        [ ! -L "$link" ] && [ ! -e "$link" ] || return 1
+        service_file >"$svc" && chmod 755 "$svc" || return 1
+    fi
+    armed || { [ ! -L "$link" ] && [ ! -e "$link" ] && ln -s ../init.d/gamehub-gt "$link"; } || return 1
+    rm -f "$run/paused"
+    "$svc" start
+}
+disarm(){
+    if [ -f "$svc" ] && [ ! -L "$svc" ] && service_file | cmp -s - "$svc"; then
+        if armed; then rm -f "$link" || return 1; fi
+        rm -f "$svc"
+    fi
+}
 choice=${3:-rotate}
-case "$choice" in rotate|GT1|GT2|GT3|GT4) ;; *) error strategy;; esac
+case "$choice" in smart|rotate|GT1|GT2|GT3|GT4) ;; *) error strategy;; esac
 case "${1:-}" in
     selftest|preflight)
         if [ "$1" = selftest ]; then unpack_core base || exit 1; fi
         endpoint=auto
+        choice=smart
         emit_rules >check.nft
         nft -c -f check.nft || exit 1
         ip4 rule show >/dev/null
@@ -174,7 +277,22 @@ NFT
         write_config
         "$2" check -c config.json >/dev/null 2>&1
         exit $?;;
-    start)
+    monitor)
+        # A restart of this service never replaces the session of a live match.
+        if [ -s "$run/monitor" ]; then
+            prev=$(cat "$run/monitor")
+            if [ -r "/proc/$prev/cmdline" ] && tr '\000' ' ' <"/proc/$prev/cmdline" | grep -q '/usr/libexec/gamehub monitor'; then exit 0; fi
+        fi
+        echo "$$" >"$run/monitor"
+        trap 'rm -f "$run/monitor"' EXIT
+        while armed && [ ! -e "$run/paused" ]; do
+            if [ ! -e "$job" ] && [ ! -e /var/run/gamehub-install.lock ]; then
+                /usr/libexec/gamehub resume auto smart >/dev/null 2>&1 || :
+            fi
+            sleep 15
+        done
+        exit 0;;
+    start|resume)
         [ ! -e /var/run/gamehub-install.lock ] || error busy
         endpoint=${2:-}
         allowed "$endpoint" || error address
@@ -182,6 +300,13 @@ NFT
         idle || error conflict
         storage_ok || error usb
         mkdir "$job" 2>/dev/null || error busy
+        if [ "$1" = resume ]; then
+            if ! armed || [ -e "$run/paused" ]; then rmdir "$job"; exit 0; fi
+        elif [ "$choice" = smart ] && [ "$endpoint" = auto ]; then
+            arm || { disarm; rmdir "$job"; error boot; }
+        else
+            disarm || { rmdir "$job"; error boot; }
+        fi
         state starting
         if ! start-stop-daemon -S -b -x /usr/libexec/gamehub -- worker "$endpoint" "$choice"; then
             state failed
@@ -190,7 +315,8 @@ NFT
         fi
         echo ok
         exit 0;;
-    stop)
+    stop|pause)
+        if [ "$1" = stop ]; then disarm || error boot; else : >"$run/paused"; fi
         if [ -d "$job" ]; then : >"$job/stop" 2>/dev/null || :; fi
         echo ok
         exit 0;;

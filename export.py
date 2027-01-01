@@ -9,8 +9,8 @@ import zipfile
 
 root = Path(__file__).resolve().parent
 out = root / 'dist'
-ps = 'dist/OpenWrt-GameHub-1.3.2-Portable.ps1'
-stamp = 'GameHub-1.3.2'
+ps = 'dist/OpenWrt-GameHub-1.3.3-Portable.ps1'
+stamp = 'GameHub-1.3.3'
 header = re.compile(r'^===== GAMEHUB FILE (\S+) (utf8|crlf|base64) ([a-f0-9]{64}) =====\n', re.M)
 end = '\n===== END GAMEHUB FILE =====\n'
 sha = lambda b: hashlib.sha256(b).hexdigest()
@@ -26,6 +26,13 @@ def sources():
             if path.is_symlink() or not path.resolve().is_relative_to(root / folder):
                 raise ValueError(f'Unexpected symlink: {path}')
             yield path.relative_to(root).as_posix()
+    # Include only explicitly listed add-on sources, never local profiles or caches.
+    yield 'addons/FILES'
+    for name in (root / 'addons/FILES').read_text('utf-8').splitlines():
+        path=root/name
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root/'addons'):
+            raise ValueError(f'Unexpected add-on path: {name}')
+        yield name
     yield ps
 
 
@@ -73,7 +80,7 @@ def main():
     with zipfile.ZipFile(zpath) as archive:
         assert archive.testzip() is None
         assert {k.removeprefix('GameHub/'): archive.read(k) for k in archive.namelist()} == records
-    intro = f"""Game Hub 1.3.2 Portable для OpenWrt
+    intro = f"""Game Hub 1.3.3 Portable для OpenWrt
 Полный снимок проекта для вкладки «Проекты» в ChatGPT. Начни с README.md.
 Внутри {len(records)} файлов. Исходный код, тесты, инструкции и собранный установщик сохранены вместе.
 Установщик Windows — {ps}
