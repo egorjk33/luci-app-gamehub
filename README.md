@@ -4,6 +4,7 @@
 
 | Версия | Установщик | Полный комплект | Проверка |
 | --- | --- | --- | --- |
+| 1.3.3 · предварительная | [PowerShell](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/OpenWrt-GameHub-1.3.3-Portable.ps1) | [ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.3/GameHub-1.3.3-Portable.zip) | [SHA256SUMS](v1.3.3/SHA256SUMS) |
 | 1.3.2 · предварительная | [PowerShell](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/OpenWrt-GameHub-1.3.2-Portable.ps1) | [ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.2/GameHub-1.3.2-Portable.zip) | [SHA256SUMS](v1.3.2/SHA256SUMS) |
 | 1.3.1 · стабильная | [PowerShell](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/OpenWrt-GameHub-1.3.1-Portable.ps1) | [ZIP](https://github.com/egorjk33/luci-app-gamehub/raw/refs/heads/downloads/v1.3.1/GameHub-1.3.1-Portable.zip) | [SHA256SUMS](v1.3.1/SHA256SUMS) |
 
